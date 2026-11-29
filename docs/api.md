@@ -330,6 +330,15 @@ A harness reads how well its own prompt cache is holding with `cache_stats` and 
 siren with `cache_settings_update`. A refused call is a tool error whose text is the service's status,
 `code` and `error`.
 
+## The holder line
+
+The siren tells every agent when to reach for it in one line of their brains, the `cache-siren` holder's one lesson
+in `deploy/brain-holder.toml`: how well a prompt cache holds is read with the MCP tools, and the siren widened or
+narrowed with them; how each tool is called is the `bmo-cache-siren` skill's, which the agency's tool brief hands
+with the first call. Every deployment declares the line with the brain's `holder declare` once the service is up,
+and the removal withdraws it with `holder withdraw` (the brain's `docs/boundary-api.md`, 「Declarations and
+holders」); a machine with no brain passes both.
+
 ## Files read
 
 ### Transcript roots
