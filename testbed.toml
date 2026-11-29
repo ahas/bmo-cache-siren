@@ -35,10 +35,10 @@ line = 'reqwest = { version = "0.13.5", features = ["blocking", "json", "query",
 [build]
 binaries = ["bmo-cache-siren"]
 
-# The daemon runs from its own deploy tree: a release is a worktree of the commit, so the pages in web/
-# stand beside bin/bmo-cache-siren, which finds them there. Its config file lives in the data root and is
-# kept across releases; `PATCH /settings` writes back into it. The unit is restarted by every deployment,
-# so a release's pages and binary go live together.
+# The daemon runs from its own deploy tree: a release holds the pages in web/ beside bin/bmo-cache-siren,
+# which finds them there. Its config file lives in the data root and is kept across releases; `PATCH
+# /settings` writes back into it. The unit is restarted by every deployment, so a release's pages and
+# binary go live together.
 [deploy]
 root = "~/.local/share/bmo-cache-siren"
 data_root = "~/.local/share/bmo-cache-siren/data"
@@ -48,3 +48,8 @@ units = ["deploy/systemd/*.service"]
 id = "data-root"
 phase = "before-flip"
 command = "mkdir -p \"$HOME/.local/share/bmo-cache-siren/data\""
+
+# The release a person's machine runs, packed as an artifact (bmo-testbed's docs/artifacts.md): the binary, the
+# pages it serves and the harness plugin's skill.
+[artifact]
+keep = ["web", "skills"]

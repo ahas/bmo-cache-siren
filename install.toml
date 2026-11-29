@@ -7,12 +7,14 @@ install = 1
 restart = "systemctl --user restart cache-siren.service"
 
 [[needs]]
+build = true
 program = "cargo"
 what = "Builds the daemon; the Rust toolchain from https://rustup.rs."
 
 [[needs]]
+build = true
 program = "bun"
-what = "Installs the TypeScript client's packages at every release; the Bun runtime from https://bun.sh."
+what = "Installs the TypeScript client's packages for its checks; the Bun runtime from https://bun.sh."
 
 # The daemon's default port, preferred; the one chosen is written into its config file.
 [[port]]
