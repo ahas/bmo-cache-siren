@@ -2,8 +2,7 @@
 
 A daemon that watches prompt-cache hits and new tokens per model request and sounds a siren when new
 tokens jump; an upstream unit that a harness takes as an MCP server, calling no other service.
-`README.md` is the overview; `docs/` is canonical for the API, the configuration and porting. Read the
-document for an area before changing it.
+`README.md` is the overview; `docs/` describes the API, the configuration and porting.
 
 ## Principles
 
@@ -42,6 +41,8 @@ document for an area before changing it.
 
 ## Rules
 
+- **A document is optional.** Where one is written, it states concise structural facts and goals only, as
+  "feature A works through B"; an existing one that says far more may be cut down to that.
 - The daemon is built only from registry crates: no crate from a path, from git or of another `bmo-*`
   repository. `Cargo.toml` lists them and a test holds the list.
 - No Korean in any file of the checkout: code, comments, strings, tests, scripts, pages, deploy files,
