@@ -44,7 +44,11 @@ flowchart TD
   cannot set a header, a browser's `EventSource` among them, gives it as the `access_token` query
   parameter instead (RFC 6750, section 2.3). The token is the content of the token file, `token` in
   the data directory unless `--token-file` names another; the daemon writes a new random one, readable
-  by its user alone, when the file is missing.
+  by its user alone, when the file is missing. A token it writes is `sk-bmo-` followed by 64 random hex
+  digits, so a secret scan finds it by its prefix; a token written without the prefix keeps working, since
+  the token is compared whole. It is rotated by removing the token file and restarting the daemon
+  (`systemctl --user restart cache-siren.service`), which writes a new one; each caller given a copy of the
+  old token is then given the new one.
 - **Pages.** The pages and their assets (below) take no token: the live page reads it from its own
   address's fragment, which `bmo-cache-siren page` prints.
 - **Bodies.** A body is JSON, at most 65536 bytes. Every JSON answer is UTF-8 with
