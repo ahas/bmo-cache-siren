@@ -47,8 +47,11 @@ flowchart TD
   by its user alone, when the file is missing. A token it writes is `sk-bmo-` followed by 64 random hex
   digits, so a secret scan finds it by its prefix; a token written without the prefix keeps working, since
   the token is compared whole. It is rotated by removing the token file and restarting the daemon
-  (`systemctl --user restart cache-siren.service`), which writes a new one; each caller given a copy of the
-  old token is then given the new one.
+  (`systemctl --user restart cache-siren.service`), which writes a new one. The copy the install wrote is
+  the `CACHE_SIREN_TOKEN` line of `env/web-console.env` in the install's data root, `$BMO_DATA_DIR`,
+  `~/.local/share/bmo/data` by default, declared by `install.toml`; `bmo install --rotate` does not reach it,
+  as it rotates declared tokens alone, so the line is set to the new token by hand and the unit reading that
+  file restarted (`systemctl --user restart bmo-web.service`).
 - **Pages.** The pages and their assets (below) take no token: the live page reads it from its own
   address's fragment, which `bmo-cache-siren page` prints.
 - **Bodies.** A body is JSON, at most 65536 bytes. Every JSON answer is UTF-8 with
