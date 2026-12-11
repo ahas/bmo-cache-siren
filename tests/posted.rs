@@ -16,7 +16,8 @@ struct Fixture {
 fn fixture() -> Fixture {
   let dir = tempfile::tempdir().unwrap();
   let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
-  let engine = Engine::new(Config::defaults(dir.path()), DataDir::new(dir.path()), log, Arc::new(Silent));
+  let engine =
+    Engine::new(Config::defaults(dir.path()), DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap();
   Fixture { _dir: dir, engine }
 }
 
@@ -28,6 +29,7 @@ fn usage(harness: &str, model: &str, new: u64, cached: u64, at: i64) -> NewUsage
     new_token_count: new,
     at,
     harness_name: Some(harness.into()),
+    directory_name: "app".into(),
     ..NewUsage::default()
   }
 }
@@ -83,16 +85,21 @@ fn the_split_and_the_backend_follow_what_was_posted() {
   let anthropic = engine.posted(usage("", "claude-opus-5", 1_000_000, 0, 1)).unwrap();
   assert_eq!(
     (anthropic.backend, anthropic.cost_usd),
-    (Backend::Anthropic, 5.0),
+    (Backend::Anthropic, Some(5.0)),
     "priced by the model"
   );
   let first = engine.posted(usage("", "qwen-local", 10, 0, 1)).unwrap();
   engine.record_usage(first, false);
-  let local = engine.posted(usage("", "qwen-local", 200_000, 0, 2)).unwrap();
+  let unnamed = engine.posted(usage("", "qwen-local", 200_000, 0, 2)).unwrap();
   assert_eq!(
-    (local.kind, local.backend, local.level),
-    (Kind::Cold, Backend::Local, Level::Yellow),
-    "a local backend never sounds"
+    (unnamed.kind, unnamed.backend, unnamed.level, unnamed.cost_usd, unnamed.unpriced),
+    (Kind::Cold, Backend::Unknown, Level::Red, None, true),
+    "no backend is named, so no cost and no cap"
+  );
+  let unlisted = engine.posted(usage("", "claude-x", 1_000, 0, 1)).unwrap();
+  assert_eq!(
+    (unlisted.backend, unlisted.cost_usd, unlisted.unpriced, unlisted.model_name.as_deref()),
+    (Backend::Anthropic, None, true, Some("claude-x"))
   );
 }
 

@@ -51,6 +51,7 @@ fn cold(sid: &str, force: bool) -> Alert {
     note: String::new(),
     parts: Vec::new(),
     force,
+    unpriced_model: None,
   }
 }
 
@@ -129,17 +130,54 @@ fn a_host_with_no_player_set_takes_its_own() {
   std::fs::write(dir.path().join("aplay"), b"").unwrap();
   let path = std::env::join_paths([PathBuf::from("/nowhere"), dir.path().to_path_buf()]).unwrap();
   assert_eq!(host_player(false, Some(path)), ["paplay", "{file}"], "the first of the list found");
-  assert_eq!(
-    host_player(false, Some(OsString::new()))[0],
-    "pw-play",
-    "none found: its failure is logged"
-  );
+  assert!(host_player(false, Some(OsString::new())).is_empty(), "none found: no player is made up");
+  assert!(host_player(false, None).is_empty(), "no PATH: no folder to look in");
 
   assert_eq!(
     player_argv(&["paplay".into()], "/s.wav"),
     ["paplay", "/s.wav"],
     "appended where unmarked"
   );
+}
+
+#[test]
+fn a_host_with_no_player_logs_the_failure_and_stays_silent() {
+  let dir = tempfile::tempdir().unwrap();
+  let settings = Settings {
+    sound: true,
+    siren_file: dir.path().join("warning.mp3"),
+    player: Vec::new(),
+    voice: false,
+    voice_cmd: Vec::new(),
+    cooldown_s: 20.0,
+    siren_wav: dir.path().join("siren.wav"),
+  };
+  let log_file = dir.path().join("cache-siren.log");
+  let launched = Arc::new(Launched::default());
+  let siren = Siren::new(
+    settings,
+    Arc::new(Log::new(&log_file, true)),
+    Arc::new(Hand::default()),
+    launched.clone(),
+  );
+
+  assert_eq!(siren.alert(&cold("s1", false), true), Some(false), "raised, and nothing sounded");
+  assert!(launched.take().is_empty(), "no command is started");
+  assert!(std::fs::read_to_string(&log_file).unwrap().contains("siren player not found"));
+}
+
+#[test]
+fn an_alert_of_an_unpriced_model_names_it_in_the_log_and_the_voice() {
+  let fixture = fixture();
+  let alert = Alert {
+    unpriced_model: Some("claude-x".into()),
+    ..cold("s1", false)
+  };
+  fixture.siren.alert(&alert, true);
+  let spoken = &fixture.launched.take()[1][2];
+  assert!(spoken.ends_with("The model claude-x has no rate, so its cost is unknown."), "{spoken}");
+  let log = std::fs::read_to_string(fixture.dir.path().join("cache-siren.log")).unwrap();
+  assert!(log.contains("unpriced=claude-x"), "{log}");
 }
 
 #[test]

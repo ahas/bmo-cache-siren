@@ -12,7 +12,7 @@ use siren_server::{SirenServer, TOKEN};
 /// A posted usage of `session`, with `new` new tokens and `cached` read from the cache.
 fn usage(session: &str, new: u64, cached: u64) -> Value {
   json!({
-    "sessionId": session, "modelName": "gpt-5.6-sol", "harnessName": "codex",
+    "sessionId": session, "modelName": "gpt-5.6-sol", "harnessName": "codex", "directoryName": "app",
     "newTokenCount": new, "cachedTokenCount": cached, "at": 1_700_000_000_000_i64,
     "outputTokenCount": 30, "scope": "worker", "actorName": "runner-7", "labels": {"queue": "build"},
   })
@@ -98,6 +98,12 @@ async fn a_posted_usage_is_an_event_and_the_page_reads_it() {
     (&data["labels"], &data["at"]),
     (&json!({"queue": "build"}), &json!(1_700_000_000_000_i64))
   );
+
+  let mut bare = usage("thread-1", 1, 1);
+  bare.as_object_mut().unwrap().remove("directoryName");
+  let (status, body) = siren.post("/events", &bare).await;
+  assert_eq!((status, body["code"].as_str()), (400, Some("bad-request")), "directoryName is required");
+  assert!(body["error"].as_str().unwrap().contains("directoryName"), "{body}");
 
   let mut unknown = usage("thread-1", 1, 1);
   unknown["agent"] = json!("job-7");
@@ -268,7 +274,7 @@ async fn settings_change_live_are_kept_in_the_config_file_and_recorded() {
     (&json!(false), &json!(1.5), &json!(100_000))
   );
   assert_eq!(
-    siren.engine().config().ttl_for("unlisted", "m"),
+    siren.engine().config().ttl_for("unlisted", Some("m")),
     Some(1.5),
     "the lifetime applies at once"
   );

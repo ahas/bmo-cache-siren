@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-/// The home folder; the current directory where the system names none.
+/// The home folder; the process stops where the system names none.
 pub fn home() -> PathBuf {
-  std::env::home_dir().unwrap_or_else(|| PathBuf::from("."))
+  std::env::home_dir().expect("the home folder is unknown: the system names none for this user")
 }
 
 /// The Claude Code CLI's own transcript root, used when no `projects_globs` root matches.

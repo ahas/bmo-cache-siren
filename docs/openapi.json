@@ -432,11 +432,15 @@
             "type": "string"
           },
           "modelName": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The model identifier; null for a line that names none."
           },
           "modelLabel": {
             "type": "string",
-            "description": "The model's readable name."
+            "description": "The model's readable name; `?` for a line that names none."
           },
           "at": {
             "type": "integer",
@@ -506,9 +510,17 @@
             "description": "Milliseconds since the session's previous request."
           },
           "costUsd": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
             "format": "double",
-            "description": "Estimated USD for Anthropic models, 0 otherwise."
+            "description": "Estimated USD for a listed Claude model, 0 for a backend a line or the poster names, null where\n`unpriced`."
+          },
+          "unpriced": {
+            "type": "boolean",
+            "description": "No rate is known for this request's model: it has no cost.",
+            "default": false
           },
           "projectName": {
             "type": "string"
@@ -555,7 +567,6 @@
         },
         "required": [
           "sessionId",
-          "modelName",
           "modelLabel",
           "at",
           "harnessName",
@@ -570,7 +581,6 @@
           "outputTokenCount",
           "contextTokenCount",
           "previousContextTokenCount",
-          "costUsd",
           "projectName",
           "directoryName",
           "subagent",
@@ -580,12 +590,21 @@
         "description": "One request, limit, notice, command or compact, read from a transcript or posted by a runner."
       },
       "Backend": {
-        "type": "string",
-        "enum": [
-          "anthropic",
-          "local",
-          "openai",
-          "openrouter"
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "anthropic",
+              "local",
+              "openai",
+              "openrouter"
+            ]
+          },
+          {
+            "type": "string",
+            "const": "unknown",
+            "description": "No line named the backend and the model does not say."
+          }
         ],
         "description": "A Usage's `backend`."
       },
@@ -895,10 +914,8 @@
             "description": "The scope where absent."
           },
           "directoryName": {
-            "type": [
-              "string",
-              "null"
-            ]
+            "type": "string",
+            "description": "The last part of the working directory."
           },
           "scope": {
             "type": [
@@ -927,7 +944,8 @@
           "modelName",
           "cachedTokenCount",
           "newTokenCount",
-          "at"
+          "at",
+          "directoryName"
         ],
         "description": "The usage of one model request, as a runner posts it."
       },
@@ -972,7 +990,11 @@
             "type": "string"
           },
           "modelName": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The latest Usage's model; null where it names none."
           },
           "requestCount": {
             "type": "integer",
@@ -1021,7 +1043,6 @@
           "sessionId",
           "projectName",
           "harnessName",
-          "modelName",
           "requestCount",
           "newTokenCount",
           "cachedTokenCount",

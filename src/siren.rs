@@ -139,7 +139,15 @@ impl Siren {
     true
   }
 
-  fn play(&self) {
+  /// Play the sound; false where the host has no player or it failed to start.
+  fn play(&self) -> bool {
+    if self.settings.player.is_empty() {
+      self.log.error(
+        "siren player not found",
+        json!({"looked_for": PLAYERS, "hint": "set siren_player in the config file"}),
+      );
+      return false;
+    }
     let file = &self.settings.siren_file;
     let sound = if !file.as_os_str().is_empty() && file.exists() {
       file.clone()
@@ -152,6 +160,7 @@ impl Siren {
         .log
         .error("siren player failed", json!({"err": why.to_string(), "file": sound, "player": argv}));
     }
+    true
   }
 
   fn speak(&self, alert: &Alert) {
@@ -169,8 +178,12 @@ impl AlertHook for Siren {
     if !self.due(alert) {
       return None;
     }
+    let unpriced = alert
+      .unpriced_model
+      .as_ref()
+      .map_or(String::new(), |model| format!(" unpriced={model}"));
     let message = format!(
-      "SIREN {} {} +{} armed={armed}",
+      "SIREN {} {} +{}{unpriced} armed={armed}",
       alert.kind.as_str(),
       alert.project,
       thousands(alert.new)
@@ -180,8 +193,7 @@ impl AlertHook for Siren {
       return Some(false);
     }
     let mut audible = false;
-    if self.settings.sound {
-      self.play();
+    if self.settings.sound && self.play() {
       audible = true;
     }
     if self.settings.voice && !self.settings.voice_cmd.is_empty() {
@@ -193,14 +205,16 @@ impl AlertHook for Siren {
 }
 
 /// The player of a host with no `siren_player`: `afplay` on macOS, else the first of `PLAYERS` found in
-/// a folder of `path`; the bare name of the first where none is found, so its failure is logged.
+/// a folder of `path`; none where none is found.
 pub fn host_player(macos: bool, path: Option<OsString>) -> Vec<String> {
   if macos {
     return vec!["afplay".into(), FILE_MARK.into()];
   }
   let folders: Vec<PathBuf> = path.map(|path| std::env::split_paths(&path).collect()).unwrap_or_default();
-  let found = PLAYERS.iter().find(|player| folders.iter().any(|folder| folder.join(player).is_file()));
-  vec![found.unwrap_or(&PLAYERS[0]).to_string(), FILE_MARK.into()]
+  match PLAYERS.iter().find(|player| folders.iter().any(|folder| folder.join(player).is_file())) {
+    Some(player) => vec![player.to_string(), FILE_MARK.into()],
+    None => Vec::new(),
+  }
 }
 
 /// A player's argument list for one sound: every `{file}` replaced by its path, or the path appended where
@@ -217,7 +231,7 @@ pub fn player_argv(player: &[String], file: &str) -> Vec<String> {
 pub fn spoken(alert: &Alert) -> String {
   let project = &alert.project;
   let new = alert.new;
-  match alert.kind {
+  let text = match alert.kind {
     Kind::Refusal => {
       format!(
         "Session {project}: a safeguard refusal switched the model. The next request re-prefills everything."
@@ -229,6 +243,10 @@ pub fn spoken(alert: &Alert) -> String {
       format!("Session {project} cold prefill, {new} new tokens. Cause {cause}.")
     }
     _ => format!("Session {project} grew by {new} new tokens."),
+  };
+  match &alert.unpriced_model {
+    Some(model) => format!("{text} The model {model} has no rate, so its cost is unknown."),
+    None => text,
   }
 }
 

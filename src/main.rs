@@ -329,7 +329,10 @@ fn run(serve: Serve, reach: &Reach) -> ExitCode {
 
   let siren = Arc::new(Siren::on_host(SirenSettings::of(&config, &data), log.clone()));
   let port = config.port;
-  let engine = Arc::new(Engine::new(config, data, log.clone(), siren));
+  let engine = match Engine::new(config, data, log.clone(), siren) {
+    Ok(engine) => Arc::new(engine),
+    Err(why) => return unreached(&why),
+  };
   if serve.no_backfill {
     engine.skip_unread();
   } else {

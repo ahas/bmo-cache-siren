@@ -5,7 +5,7 @@
 //! see it half-changed. Files are read and written outside it; the event log has a lock of its own,
 //! shared by the append and the prune rewrite.
 
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
@@ -51,6 +51,9 @@ pub struct Alert {
   pub parts: Vec<BurstPart>,
   /// Sound it whatever the cooldown.
   pub force: bool,
+  /// The readable name of the model of a request that has no rate; none for a priced request and for
+  /// a burst.
+  pub unpriced_model: Option<String>,
 }
 
 /// What sounds an alert. None where its cooldown keeps it quiet; else whether sound or voice went out,
@@ -88,6 +91,8 @@ struct State {
   recent: VecDeque<Recent>,
   last_burst_ms: i64,
   files_watched: usize,
+  /// The models an unpriced Usage has been logged for.
+  unpriced_logged: HashSet<Option<String>>,
 }
 
 impl State {
@@ -130,15 +135,18 @@ pub struct Engine {
 
 impl Engine {
   /// An engine over `data`, restoring the offsets and the newest `ring` events of the event log; the
-  /// numbering carries on past the highest number in the log.
-  pub fn new(config: Config, data: DataDir, log: Arc<Log>, hook: Arc<dyn AlertHook>) -> Engine {
+  /// numbering carries on past the highest number in the log. A `state.json` that stands but cannot be
+  /// read is an error naming the file.
+  pub fn new(
+    config: Config,
+    data: DataDir,
+    log: Arc<Log>,
+    hook: Arc<dyn AlertHook>,
+  ) -> Result<Engine, String> {
     if let Err(why) = fs::create_dir_all(data.root()) {
       log.error("data directory not made", json!({"dir": data.root(), "err": why.to_string()}));
     }
-    let offsets = read_json(&data.state())
-      .and_then(|state| state.get("offsets").cloned())
-      .and_then(|offsets| serde_json::from_value(offsets).ok())
-      .unwrap_or_default();
+    let offsets = read_offsets(&data.state())?;
     let (window, highest) = load_window(&data.events(), config.ring);
     let state = State {
       sessions: HashMap::new(),
@@ -148,17 +156,18 @@ impl Engine {
       recent: VecDeque::new(),
       last_burst_ms: 0,
       files_watched: 0,
+      unpriced_logged: HashSet::new(),
       config,
     };
     let (newest, _) = watch::channel(highest);
-    Engine {
+    Ok(Engine {
       state: Mutex::new(state),
       events_file: Mutex::new(()),
       data,
       log,
       hook,
       newest,
-    }
+    })
   }
 
   fn state(&self) -> MutexGuard<'_, State> {
@@ -336,7 +345,7 @@ impl Engine {
     let model = body.model_name.trim();
     let mut previous = Previous::default();
     for usage in state.usages().filter(|usage| usage.session_id == session) {
-      previous.seen |= usage.harness_name == harness && usage.model_name == model;
+      previous.seen |= usage.harness_name == harness && usage.model_name.as_deref() == Some(model);
       previous.at = Some(usage.at);
       previous.context_token_count = usage.context_token_count;
     }
@@ -364,7 +373,9 @@ impl Engine {
       note: usage.note.clone(),
       parts: Vec::new(),
       force: false,
+      unpriced_model: usage.unpriced.then(|| usage.model_label.clone()),
     });
+    let unpriced = usage.unpriced.then(|| (usage.model_name.clone(), usage.model_label.clone()));
     let (backend, new, at, project, read) = (
       usage.backend,
       usage.new_token_count,
@@ -377,6 +388,12 @@ impl Engine {
     let (event, armed) = {
       let mut state = self.state();
       let event = state.record(at, Happening::Usage(Box::new(usage)));
+      let first_unpriced = unpriced.filter(|(model, _)| state.unpriced_logged.insert(model.clone()));
+      if let Some((model, label)) = first_unpriced {
+        self
+          .log
+          .warn(&format!("unpriced model {label}: no rate, no cost"), json!({"model": model}));
+      }
       if !quiet {
         if backend != Backend::Local && new > 0 {
           // The window is measured by when the request went out: by when the line was read, a
@@ -407,6 +424,7 @@ impl Engine {
             note: format!("{} req in {}s", burst.req, whole_number(state.config.burst_window_s)),
             parts: burst.parts,
             force: true,
+            unpriced_model: None,
           });
         }
       }
@@ -452,8 +470,15 @@ impl Engine {
       note: "manual test".into(),
       parts: Vec::new(),
       force: true,
+      unpriced_model: None,
     };
-    self.hook.alert(&alert, armed).unwrap_or(false)
+    match self.hook.alert(&alert, armed) {
+      Some(sounded) => sounded,
+      None => {
+        self.log.error("siren test not raised: the alert hook kept it quiet", json!({}));
+        false
+      }
+    }
   }
 
   fn append(&self, event: &Event) -> io::Result<()> {
@@ -564,7 +589,7 @@ impl Engine {
                 session_id: usage.session_id.clone(),
                 project_name: String::new(),
                 harness_name: String::new(),
-                model_name: String::new(),
+                model_name: None,
                 request_count: 0,
                 new_token_count: 0,
                 cached_token_count: 0,
@@ -758,7 +783,7 @@ fn summary_line(usage: &Usage) -> (LogLevel, String, Value) {
   (
     level,
     message,
-    json!({"lvl": usage.level, "cost": usage.cost_usd, "actor": usage.actor_name}),
+    json!({"lvl": usage.level, "cost": usage.cost_usd, "unpriced": usage.unpriced, "actor": usage.actor_name}),
   )
 }
 
@@ -775,8 +800,23 @@ fn whole_number(seconds: f64) -> String {
   if seconds.fract() == 0.0 { format!("{}", seconds as i64) } else { seconds.to_string() }
 }
 
-fn read_json(path: &Path) -> Option<Value> {
-  serde_json::from_slice(&fs::read(path).ok()?).ok()
+/// The offsets `state.json` holds; none where the file does not stand, an error naming it where it
+/// cannot be read or does not hold the offsets.
+fn read_offsets(path: &Path) -> Result<BTreeMap<String, u64>, String> {
+  let bytes = match fs::read(path) {
+    Ok(bytes) => bytes,
+    Err(why) if why.kind() == io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
+    Err(why) => return Err(format!("{} cannot be read: {why}", path.display())),
+  };
+  let state: Value = serde_json::from_slice(&bytes)
+    .map_err(|why| format!("{} does not read as JSON: {why}", path.display()))?;
+  let offsets = state
+    .get("offsets")
+    .cloned()
+    .ok_or_else(|| format!("{} holds no `offsets`", path.display()))?;
+  serde_json::from_value(offsets).map_err(|why| {
+    format!("{} holds `offsets` that are not file names and byte counts: {why}", path.display())
+  })
 }
 
 fn read_from(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
@@ -789,7 +829,9 @@ fn read_from(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
 
 /// Replace a file whole with `contents`, through a temporary file beside it.
 fn replace_file(path: &Path, contents: &[u8]) -> io::Result<()> {
-  let dir = path.parent().unwrap_or(Path::new("."));
+  let dir = path
+    .parent()
+    .ok_or_else(|| io::Error::other(format!("{} has no folder to write in", path.display())))?;
   let mut temporary = tempfile::NamedTempFile::new_in(dir)?;
   temporary.write_all(contents)?;
   temporary.persist(path).map_err(|failed| failed.error)?;

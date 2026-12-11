@@ -117,14 +117,14 @@ impl Config {
   /// The cache lifetime in seconds of one request: within its harness's table the longest model prefix,
   /// else that harness's `*`; none for a listed harness with neither, since its provider has no uniform
   /// cache contract; `ttl_s` for a harness the table does not list.
-  pub fn ttl_for(&self, mode: &str, model: &str) -> Option<f64> {
+  pub fn ttl_for(&self, mode: &str, model: Option<&str>) -> Option<f64> {
     let Some(rows) = self.ttl_by_mode_model_s.get(mode) else {
       return self.ttl_s.as_f64();
     };
     let mut named: Option<(&str, &Number)> = None;
     for (prefix, seconds) in rows {
       if prefix != "*"
-        && model.starts_with(prefix.as_str())
+        && model.is_some_and(|model| model.starts_with(prefix.as_str()))
         && named.is_none_or(|(best, _)| prefix.len() > best.len())
       {
         named = Some((prefix, seconds));

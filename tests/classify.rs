@@ -37,7 +37,7 @@ struct Fixture {
 fn fixture() -> Fixture {
   let dir = tempfile::tempdir().unwrap();
   let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
-  let engine = Engine::new(Config::default(), DataDir::new(dir.path()), log, Arc::new(Silent));
+  let engine = Engine::new(Config::default(), DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap();
   Fixture { _dir: dir, engine }
 }
 

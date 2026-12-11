@@ -51,7 +51,7 @@ fn a_tailed_transcript_names_its_start_and_its_expiry() {
     ..Config::default()
   };
   let alerts = Arc::new(Recorded::default());
-  let engine = Engine::new(config.clone(), data.clone(), log.clone(), alerts.clone());
+  let engine = Engine::new(config.clone(), data.clone(), log.clone(), alerts.clone()).unwrap();
 
   assert_eq!(engine.scan_all(), 1);
 
@@ -87,8 +87,35 @@ fn a_tailed_transcript_names_its_start_and_its_expiry() {
 
   let (kept, highest) = load_window(&data.events(), 10);
   assert_eq!((kept.len(), highest), (3, 3));
-  let restarted = Engine::new(config, data, log, Arc::new(Silent));
+  let restarted = Engine::new(config, data, log, Arc::new(Silent)).unwrap();
   assert_eq!(restarted.window(), window, "the window is restored from the event log");
   let next = restarted.record(Happening::Settings(restarted.settings()));
   assert_eq!(next.id, 4, "the numbering carries on past the log's highest");
+}
+
+#[test]
+fn a_state_file_that_stands_but_does_not_read_stops_the_start_naming_the_file() {
+  let dir = tempfile::tempdir().unwrap();
+  let data = DataDir::new(dir.path());
+  let start = |data: &DataDir| {
+    let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
+    Engine::new(Config::default(), data.clone(), log, Arc::new(Silent))
+  };
+  assert!(start(&data).is_ok(), "no state file: no offsets");
+
+  for (text, why) in [
+    ("{not json", "does not read as JSON"),
+    ("{}", "holds no `offsets`"),
+    (r#"{"offsets": {"a": "far"}}"#, "that are not file names and byte counts"),
+  ] {
+    fs::write(data.state(), text).unwrap();
+    let refused = start(&data).err().expect("the start stops");
+    assert!(
+      refused.contains(&data.state().to_string_lossy().into_owned()) && refused.contains(why),
+      "{refused}"
+    );
+  }
+
+  fs::write(data.state(), r#"{"offsets": {"a": 5}}"#).unwrap();
+  assert!(start(&data).is_ok());
 }

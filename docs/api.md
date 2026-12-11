@@ -133,9 +133,9 @@ A runner whose harness leaves no transcript posts the usage of one model request
 | `at` | integer | required, at least 0: when the request went out |
 | `cacheWriteTokenCount` | integer | at least 0 and at most `newTokenCount`; 0 where absent |
 | `outputTokenCount` | integer | at least 0; 0 where absent |
-| `harnessName` | string | up to 500 characters: the harness that sent it, such as `codex` |
+| `directoryName` | string | required, up to 500 characters: the last part of the working directory |
+| `harnessName` | string | up to 500 characters: the harness that sent it, such as `codex`; empty where absent |
 | `projectName` | string | up to 500 characters; the scope where absent |
-| `directoryName` | string | up to 500 characters |
 | `scope`, `actorName` | string | up to 500 characters each; the caller's own, never read |
 | `labels` | object of strings | the caller's own, never read |
 
@@ -153,11 +153,11 @@ Codes: `bad-request`.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `sessionId` | string | the harness session |
-| `modelName` | string | the model identifier |
-| `modelLabel` | string | its readable name |
+| `modelName` | string or null | the model identifier; null for a transcript line that names none |
+| `modelLabel` | string | its readable name; `?` for a line that names no model |
 | `at` | integer | when the request went out, else when the line was read |
 | `harnessName` | string | `claude-code` for a transcript, else what the poster gave or empty |
-| `backend` | string | `anthropic`, `local`, `openai` or `openrouter` |
+| `backend` | string | `anthropic`, `local`, `openai`, `openrouter` or `unknown` |
 | `kind` | string | `warm`, `growth`, `start`, `cold`, `refusal`, `quota`, `compact`, `error`, `notice`, `cmd`, `request` |
 | `level` | string | `info`, `yellow` or `red` |
 | `note` | string | a cause (`session_start`, `model_switch`, `effort_model`, `compact`, `ttl_expired`, `prefix_changed`, `tool_search`, `image`, `unknown`), or the text of a notice, an error, a limit or a command |
@@ -165,7 +165,8 @@ Codes: `bad-request`.
 | `inputTokenCount`, `cacheWriteTokenCount`, `cachedTokenCount`, `outputTokenCount` | integer | the four counts the provider gave |
 | `contextTokenCount`, `previousContextTokenCount` | integer | this request's context and the session's previous one |
 | `gapMs` | integer or null | time since the session's previous request |
-| `costUsd` | number | estimated USD for Anthropic models, 0 otherwise |
+| `costUsd` | number or null | estimated USD for a Claude model the rate table lists, 0 for a backend that is named, null where `unpriced` |
+| `unpriced` | boolean | no rate is known for the request's model, so it has no cost; an event stored before this field existed reads as false |
 | `projectName` | string | a transcript's project folder with any configured prefix cut, or what the poster gave |
 | `directoryName` | string | the last part of the working directory |
 | `subagent` | boolean | the transcript is a subagent's |
@@ -174,7 +175,15 @@ Codes: `bad-request`.
 | `scope`, `actorName` | string or null | as posted |
 | `labels` | object | as posted; empty for a transcript |
 
-A local backend bills nothing, so its level never goes above yellow.
+The backend is named, never guessed from a model's name. A posted usage names `openai` with the harness
+`codex` and `openrouter` with the harness `openrouter`; a transcript line names `local` with its own
+`backend` field. A listed Claude model is `anthropic` and priced; a Claude model the rate table does not
+list is `anthropic` and unpriced; any other model, and a line that names no model, is `unknown` and
+unpriced. A named backend bills nothing here, so its cost is 0.
+
+An unpriced request carries `unpriced` true, a null `costUsd` and its model name, and the daemon logs one
+line per model that has no rate. A local backend bills nothing, so its level never goes above yellow; an
+unpriced request is not held there and can be red. A siren raised by an unpriced request names its model in the log line and in the spoken text.
 
 ### Siren
 
@@ -207,7 +216,7 @@ where one is named) and `sessions`, the latest first, each:
 
 | Field | Meaning |
 | --- | --- |
-| `sessionId`, `projectName`, `harnessName`, `modelName` | the session, as its latest Usage gives them |
+| `sessionId`, `projectName`, `harnessName`, `modelName` | the session, as its latest Usage gives them; `modelName` is null where that Usage names no model |
 | `requestCount` | Usages with any token count |
 | `newTokenCount`, `cachedTokenCount`, `outputTokenCount` | their sums |
 | `cachedShare` | cached over cached and new tokens, 0 to 1; null with neither |
@@ -354,13 +363,14 @@ the siren tails `<project>/<session>.jsonl` and `<project>/<session>/subagents/<
 modification time is within `recent_hours`. These are the Claude Code CLI's own transcript lines,
 read and never written. It reads:
 
-- assistant lines: `timestamp`, `cwd`, `isApiErrorMessage`, and from `message` the `id` (one
+- assistant lines: `timestamp`, `cwd`, `isApiErrorMessage`, `backend` (only `local` is read, naming a
+  local backend), and from `message` the `id` (one
   request), `model`, `content` (tool names, ToolSearch) and `usage` (`input_tokens`,
   `cache_creation_input_tokens`, `cache_read_input_tokens`, `output_tokens`); a `<synthetic>` model
   line is a notice, a limit or an error;
 - system lines with subtype `model_refusal_fallback` (`originalModel`, `fallbackModel`,
   `apiRefusalCategory`, `scope`), `local_command` (`content`, for `/model` and `/effort`) and
-  `compact_boundary`;
+  `compact_boundary`; the rows of the last two name no model;
 - summary lines, as a compact;
 - user lines, for the request label, images and tool results.
 
@@ -383,6 +393,7 @@ On a raised siren, when it is armed:
 
 `~/.claude/cache-siren`, or the directory `--data-dir` names (`docs/configuration.md`), holds the
 event log `events.jsonl` (one event per line, pruned to `retention_days`; a line of any other shape is
-skipped and pruned), `state.json` (transcript offsets), `token` (the bearer token),
+skipped and pruned), `state.json` (transcript offsets; the daemon stops at start naming the file when it
+stands but cannot be read or holds no offsets), `token` (the bearer token),
 `cache-siren.log` (structured lines, cut to its last 4 MB past 8 MB), the generated `siren.wav` and the
 optional page images. Only the siren writes it.

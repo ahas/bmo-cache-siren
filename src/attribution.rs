@@ -100,7 +100,8 @@ pub struct Request<'a> {
   pub kind: Kind,
   pub flags: Flags,
   pub mode: &'a str,
-  pub model: &'a str,
+  /// The request's model; none where its line names none.
+  pub model: Option<&'a str>,
   /// The session's previous model; none or empty for its first request.
   pub last_model: Option<&'a str>,
   /// Seconds since the session's previous request.
@@ -127,7 +128,10 @@ pub fn attribute(request: &Request<'_>, ttl_s: Option<f64>, reuse_min: f64) -> O
     Kind::Cold | Kind::Growth => {}
     _ => return None,
   }
-  let switched = request.last_model.is_some_and(|last| !last.is_empty() && last != request.model);
+  let switched = request
+    .model
+    .zip(request.last_model)
+    .is_some_and(|(model, last)| !last.is_empty() && last != model);
   if flags.refusal || switched {
     return Some(Cause::ModelSwitch);
   }

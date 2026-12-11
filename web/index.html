@@ -81,11 +81,15 @@ function muteFace(){
   $('#muteImg').hidden=!images; $('#muteGlyph').hidden=images;
   if(images)$('#muteImg').src=armed?'/asset/siren_on.png':'/asset/siren_off.png';
 }
+function muteFailed(e){
+  $('#muteImg').hidden=true; $('#muteGlyph').hidden=false;
+  $('#muteGlyph').textContent='not set ('+e.message+')';
+}
 $('#muteImg').onerror=()=>{images=false;muteFace();};
 function applySettings(s){armed=s.armed;threshold=s.threshold;muteFace();}
 function applyLocal(){$('#bLocal').classList.toggle('on',showLocal);
   for(const el of rows.values()){el.style.display=(el.classList.contains('local')&&!showLocal)?'none':'';}}
-$('#bMute').onclick=()=>api('/settings',{method:'PATCH',body:JSON.stringify({armed:!armed})}).then(applySettings).catch(()=>{});
+$('#bMute').onclick=()=>api('/settings',{method:'PATCH',body:JSON.stringify({armed:!armed})}).then(applySettings).catch(muteFailed);
 $('#bLocal').onclick=()=>{showLocal=!showLocal;localStorage.setItem(LOCAL_KEY,showLocal?'1':'0');applyLocal();};
 $('#bHide').onclick=()=>{try{window.webkit.messageHandlers.overlay.postMessage('hide')}catch(e){}};
 function add(id,el,local){
@@ -102,9 +106,9 @@ function usageRow(id,u){
     `<span class="k ${u.kind}">${u.kind}</span><span class="new ${lvl}">${u.newTokenCount?'+'+fmt(u.newTokenCount):''}</span><span class="rd">${u.cachedTokenCount?fmt(u.cachedTokenCount):''}</span>`+
     `<span class="req">${u.note?'<span class="note">'+esc(u.note)+'</span>':''}${esc(u.requestLabel)}</span>`;
   el.onclick=()=>{const d=el.querySelector('.det'); if(d){d.remove();return;} const x=document.createElement('div');x.className='det';
-    const billed=u.backend==='local'?' · local (not billed)':u.costUsd?` · ≈$${u.costUsd}`:'';
+    const billed=u.backend==='local'?' · local (not billed)':u.unpriced?` · unpriced (${u.modelName??'no model'})`:u.costUsd?` · ≈$${u.costUsd}`:'';
     const gap=u.gapMs==null?'-':Math.round(u.gapMs/1000);
-    x.textContent=`session ${u.sessionId} dir ${u.directoryName} harness ${u.harnessName} model ${u.modelName} input ${u.inputTokenCount} cache_write ${u.cacheWriteTokenCount} cache_read ${u.cachedTokenCount} out ${u.outputTokenCount} ctx ${u.contextTokenCount} prev_ctx ${u.previousContextTokenCount} gap ${gap}s${billed}`;
+    x.textContent=`session ${u.sessionId} dir ${u.directoryName} harness ${u.harnessName} model ${u.modelName??'none'} input ${u.inputTokenCount} cache_write ${u.cacheWriteTokenCount} cache_read ${u.cachedTokenCount} out ${u.outputTokenCount} ctx ${u.contextTokenCount} prev_ctx ${u.previousContextTokenCount} gap ${gap}s${billed}`;
     el.appendChild(x);};
   add(id,el,u.backend==='local');
 }

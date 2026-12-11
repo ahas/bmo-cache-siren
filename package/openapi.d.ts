@@ -123,8 +123,9 @@ export interface components {
         /** @description One request, limit, notice, command or compact, read from a transcript or posted by a runner. */
         Usage: {
             sessionId: string;
-            modelName: string;
-            /** @description The model's readable name. */
+            /** @description The model identifier; null for a line that names none. */
+            modelName?: string | null;
+            /** @description The model's readable name; `?` for a line that names none. */
             modelLabel: string;
             /**
              * Format: int64
@@ -165,9 +166,15 @@ export interface components {
             gapMs?: number | null;
             /**
              * Format: double
-             * @description Estimated USD for Anthropic models, 0 otherwise.
+             * @description Estimated USD for a listed Claude model, 0 for a backend a line or the poster names, null where
+             *     `unpriced`.
              */
-            costUsd: number;
+            costUsd?: number | null;
+            /**
+             * @description No rate is known for this request's model: it has no cost.
+             * @default false
+             */
+            unpriced: boolean;
             projectName: string;
             /** @description The last part of the working directory. */
             directoryName: string;
@@ -185,11 +192,8 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /**
-         * @description A Usage's `backend`.
-         * @enum {string}
-         */
-        Backend: "anthropic" | "local" | "openai" | "openrouter";
+        /** @description A Usage's `backend`. */
+        Backend: ("anthropic" | "local" | "openai" | "openrouter") | "unknown";
         /** @description A Usage's or a Siren's `kind`. */
         Kind: "warm" | "growth" | "start" | "cold" | "refusal" | "quota" | "compact" | "error" | "notice" | "cmd" | "request" | "burst";
         /** @description A Usage's `level`. */
@@ -284,7 +288,8 @@ export interface components {
             harnessName?: string | null;
             /** @description The scope where absent. */
             projectName?: string | null;
-            directoryName?: string | null;
+            /** @description The last part of the working directory. */
+            directoryName: string;
             scope?: string | null;
             actorName?: string | null;
             labels?: {
@@ -308,7 +313,8 @@ export interface components {
             sessionId: string;
             projectName: string;
             harnessName: string;
-            modelName: string;
+            /** @description The latest Usage's model; null where it names none. */
+            modelName?: string | null;
             /**
              * Format: uint64
              * @description Usages with any token count.

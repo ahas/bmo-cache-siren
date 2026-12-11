@@ -31,10 +31,6 @@ pub const RATES: &[(&str, Rates)] = &[
   ("claude-sonnet-4", rates(3.0, 3.75, 0.3)),
 ];
 
-/// An Anthropic model the table does not list is priced as the dearest.
-const UNLISTED_ANTHROPIC: Rates = rates(10.0, 12.5, 0.25);
-const FREE: Rates = rates(0.0, 0.0, 0.0);
-
 /// A Usage's `backend`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -43,6 +39,8 @@ pub enum Backend {
   Local,
   Openai,
   Openrouter,
+  /// No line named the backend and the model does not say.
+  Unknown,
 }
 
 impl Backend {
@@ -52,22 +50,54 @@ impl Backend {
       Backend::Local => "local",
       Backend::Openai => "openai",
       Backend::Openrouter => "openrouter",
+      Backend::Unknown => "unknown",
     }
   }
 }
 
-/// A transcript model's rates and backend: a `claude` model bills Anthropic, anything else is a local
-/// backend that bills nothing.
-pub fn rate_for(model: &str) -> (Rates, Backend) {
-  let model = model.to_lowercase();
-  if !model.starts_with("claude") {
-    return (FREE, Backend::Local);
+/// How a request is billed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Billing {
+  /// A listed Claude model: its rates.
+  Priced(Rates),
+  /// A backend that is named and has no estimate here: its cost is 0.
+  Unbilled,
+  /// No rate is known: no cost is given.
+  Unpriced,
+}
+
+impl Billing {
+  /// The estimated USD of one request's counts, rounded to the thousandth; none where unpriced.
+  pub fn cost_usd(self, input: u64, cache_write: u64, read: u64) -> Option<f64> {
+    let cost = match self {
+      Billing::Priced(rates) => {
+        (input as f64 * rates.input
+          + cache_write as f64 * rates.cache_write
+          + read as f64 * rates.cache_read)
+          / 1e6
+      }
+      Billing::Unbilled => 0.0,
+      Billing::Unpriced => return None,
+    };
+    Some((cost * 1000.0).round() / 1000.0)
   }
-  let rates = RATES
-    .iter()
-    .find(|(prefix, _)| model.starts_with(prefix))
-    .map_or(UNLISTED_ANTHROPIC, |&(_, r)| r);
-  (rates, Backend::Anthropic)
+}
+
+/// A request's billing and backend. A backend the line or the poster `named` is taken as it says and
+/// has no estimate here. Otherwise a listed Claude model bills Anthropic at its rates, a Claude model
+/// the table does not list bills Anthropic unpriced, and any other model, or none, is unpriced with no
+/// backend known.
+pub fn billing_for(model: Option<&str>, named: Option<Backend>) -> (Billing, Backend) {
+  if let Some(backend) = named {
+    return (Billing::Unbilled, backend);
+  }
+  let Some(model) = model.map(str::to_lowercase).filter(|model| model.starts_with("claude")) else {
+    return (Billing::Unpriced, Backend::Unknown);
+  };
+  match RATES.iter().find(|(prefix, _)| model.starts_with(prefix)) {
+    Some(&(_, rates)) => (Billing::Priced(rates), Backend::Anthropic),
+    None => (Billing::Unpriced, Backend::Anthropic),
+  }
 }
 
 /// Model identifier prefix → readable name, the first match wins. The table, the page and the alert
@@ -84,15 +114,22 @@ pub const MODEL_NAMES: &[(&str, &str)] = &[
   ("claude-haiku", "Haiku"),
 ];
 
-/// The readable name of a model: its listed name, `sys` for the CLI's synthetic lines, `?` for none,
-/// else the identifier itself.
+/// The readable name of a model: its listed name, `sys` for the CLI's synthetic lines, else the
+/// identifier itself.
 pub fn model_name(model: &str) -> &str {
   if let Some((_, name)) = MODEL_NAMES.iter().find(|(prefix, _)| model.starts_with(prefix)) {
     return name;
   }
   match model {
     "<synthetic>" => "sys",
-    "" => "?",
     _ => model,
   }
+}
+
+/// What a row with no model shows in place of a name.
+pub const NO_MODEL_LABEL: &str = "?";
+
+/// The readable name of a line's model, `?` where it has none.
+pub fn model_label(model: Option<&str>) -> &str {
+  model.map_or(NO_MODEL_LABEL, model_name)
 }

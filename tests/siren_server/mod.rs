@@ -32,7 +32,7 @@ impl SirenServer {
     }
     let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
     let config = load_config(&config_path, Config::defaults(dir.path()), &log);
-    let engine = Arc::new(Engine::new(config, DataDir::new(dir.path()), log, Arc::new(Silent)));
+    let engine = Arc::new(Engine::new(config, DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap());
     let web = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("web");
     let app = Arc::new(App::new(engine, web, Some(config_path.clone()), TOKEN));
 

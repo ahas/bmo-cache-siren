@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use crate::client::{ClientFailure, SirenClient};
 use crate::event::thousands;
+use crate::models::model_label;
 use crate::wire::{Event, EventPage, Happening, Health, Settings, Stats};
 
 /// The `status` line, from the health, the settings and the stats.
@@ -88,7 +89,7 @@ pub fn stats_lines(stats: &Stats) -> Vec<String> {
       "{:8} {:12} {:12} req {:>4} new {:>11} cached {:>11} ({share}) cold {}",
       first(&session.session_id, 8),
       first(&session.project_name, 12),
-      first(&session.model_name, 12),
+      first(model_label(session.model_name.as_deref()), 12),
       session.request_count,
       thousands(session.new_token_count),
       thousands(session.cached_token_count),

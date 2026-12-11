@@ -11,6 +11,7 @@ mod cli_fmt;
 mod guards;
 mod plugin;
 mod posted;
+mod pricing;
 mod reach;
 mod scan;
 mod siren;

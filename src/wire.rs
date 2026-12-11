@@ -34,8 +34,9 @@ pub struct Health {
 #[serde(rename_all = "camelCase")]
 pub struct Usage {
   pub session_id: String,
-  pub model_name: String,
-  /// The model's readable name.
+  /// The model identifier; null for a line that names none.
+  pub model_name: Option<String>,
+  /// The model's readable name; `?` for a line that names none.
   pub model_label: String,
   /// When the request went out, in epoch milliseconds; else when the line was read.
   pub at: i64,
@@ -57,8 +58,12 @@ pub struct Usage {
   pub previous_context_token_count: u64,
   /// Milliseconds since the session's previous request.
   pub gap_ms: Option<i64>,
-  /// Estimated USD for Anthropic models, 0 otherwise.
-  pub cost_usd: f64,
+  /// Estimated USD for a listed Claude model, 0 for a backend a line or the poster names, null where
+  /// `unpriced`.
+  pub cost_usd: Option<f64>,
+  /// No rate is known for this request's model: it has no cost.
+  #[serde(default)]
+  pub unpriced: bool,
   pub project_name: String,
   /// The last part of the working directory.
   pub directory_name: String,
@@ -97,8 +102,8 @@ pub struct NewUsage {
   /// The scope where absent.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub project_name: Option<String>,
-  #[serde(default, skip_serializing_if = "Option::is_none")]
-  pub directory_name: Option<String>,
+  /// The last part of the working directory.
+  pub directory_name: String,
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub scope: Option<String>,
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -240,7 +245,8 @@ pub struct SessionStats {
   pub session_id: String,
   pub project_name: String,
   pub harness_name: String,
-  pub model_name: String,
+  /// The latest Usage's model; null where it names none.
+  pub model_name: Option<String>,
   /// Usages with any token count.
   pub request_count: u64,
   pub new_token_count: u64,

@@ -34,6 +34,7 @@ async fn the_client_calls_every_route_and_reads_a_refusal() {
       .create_usage(&NewUsage {
         session_id: "thread-1".into(),
         model_name: "gpt-5.6-sol".into(),
+        directory_name: "app".into(),
         new_token_count: 10,
         at: 1,
         ..NewUsage::default()

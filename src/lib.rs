@@ -33,7 +33,7 @@ pub use data_dir::DataDir;
 pub use engine::{Alert, AlertHook, Engine, Filter, Refusal, Silent, load_window};
 pub use event::Level;
 pub use log::{Log, LogLevel};
-pub use models::{Backend, MODEL_NAMES, RATES, Rates, model_name, rate_for};
+pub use models::{Backend, Billing, MODEL_NAMES, RATES, Rates, billing_for, model_label, model_name};
 pub use server::{App, router};
 pub use session::Session;
 pub use transcript::Origin;

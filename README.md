@@ -48,7 +48,10 @@ Per platform:
 | `burst` | new tokens across all sessions within 60 seconds reach 500K | red |
 
 A red request or burst sounds the siren, once per session per cooldown. A request served by a
-local model bills nothing, so it never goes above yellow.
+local model bills nothing, so it never goes above yellow. A line names a local backend with its own
+`backend` field; a Claude model the rate table lacks, and any other model whose backend no line names, is
+unpriced: it has no cost, its event says `unpriced` with the model's name, the log says so once per model,
+and its level is not held to yellow.
 
 A cold request carries its likely cause: `session_start`, `model_switch`, `effort_model`, `compact`,
 `ttl_expired` (the gap passed the cache lifetime for that mode and model), `prefix_changed` (less

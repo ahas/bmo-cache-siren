@@ -4,7 +4,7 @@
 use crate::attribution::Kind;
 use crate::config::Config;
 use crate::event::Level;
-use crate::models::{Backend, model_name, rate_for};
+use crate::models::{Backend, Billing, billing_for, model_name};
 use crate::wire::{NewUsage, Usage};
 
 /// The longest string field a caller may post.
@@ -24,11 +24,11 @@ pub struct Previous {
 /// Check a posted body and make its Usage. `previous` says what the window holds of its session. A body
 /// breaking a rule is refused with an English sentence naming the field.
 pub fn posted_usage(body: NewUsage, previous: Previous, config: &Config) -> Result<Usage, String> {
-  let session_id = word("sessionId", Some(body.session_id), true)?;
-  let model = word("modelName", Some(body.model_name), true)?;
-  let harness = word("harnessName", body.harness_name, false)?;
+  let session_id = word("sessionId", body.session_id, true)?;
+  let model = word("modelName", body.model_name, true)?;
+  let harness = word("harnessName", body.harness_name.unwrap_or_default(), false)?;
   let scope = optional("scope", body.scope)?;
-  let project = word("projectName", body.project_name, false)?;
+  let project = word("projectName", body.project_name.unwrap_or_default(), false)?;
   let project = if project.is_empty() { scope.clone().unwrap_or_default() } else { project };
   let directory = word("directoryName", body.directory_name, false)?;
   let actor = optional("actorName", body.actor_name)?;
@@ -61,22 +61,15 @@ pub fn posted_usage(body: NewUsage, previous: Previous, config: &Config) -> Resu
     }
   };
 
-  let (rates, by_model) = rate_for(&model);
-  let backend = match harness.as_str() {
-    "codex" => Backend::Openai,
-    "openrouter" => Backend::Openrouter,
-    _ => by_model,
+  let named = match harness.as_str() {
+    "codex" => Some(Backend::Openai),
+    "openrouter" => Some(Backend::Openrouter),
+    _ => None,
   };
-  // A local backend bills nothing, so it never sounds.
-  let level = if backend == Backend::Local && level == Level::Red { Level::Yellow } else { level };
-  let cost = if backend == Backend::Anthropic {
-    (input as f64 * rates.input + cc as f64 * rates.cache_write + read as f64 * rates.cache_read) / 1e6
-  } else {
-    0.0
-  };
+  let (billing, backend) = billing_for(Some(&model), named);
   Ok(Usage {
     model_label: model_name(&model).into(),
-    model_name: model,
+    model_name: Some(model),
     at: body.at,
     harness_name: harness,
     backend,
@@ -91,7 +84,8 @@ pub fn posted_usage(body: NewUsage, previous: Previous, config: &Config) -> Resu
     context_token_count: new + read,
     previous_context_token_count: previous.context_token_count,
     gap_ms: previous.at.map(|at| body.at - at),
-    cost_usd: (cost * 1000.0).round() / 1000.0,
+    cost_usd: billing.cost_usd(input, cc, read),
+    unpriced: billing == Billing::Unpriced,
     project_name: project,
     directory_name: directory,
     subagent: false,
@@ -104,9 +98,8 @@ pub fn posted_usage(body: NewUsage, previous: Previous, config: &Config) -> Resu
   })
 }
 
-/// A string field, missing read as empty, trimmed; a required one must not be blank.
-fn word(name: &str, value: Option<String>, required: bool) -> Result<String, String> {
-  let value = value.unwrap_or_default();
+/// A string field, trimmed; a required one must not be blank.
+fn word(name: &str, value: String, required: bool) -> Result<String, String> {
   if value.chars().count() > MAX_FIELD_CHARS {
     return Err(format!("{name} must be at most {MAX_FIELD_CHARS} characters"));
   }
@@ -118,6 +111,6 @@ fn word(name: &str, value: Option<String>, required: bool) -> Result<String, Str
 
 /// A string field the caller may leave out; blank reads as left out.
 fn optional(name: &str, value: Option<String>) -> Result<Option<String>, String> {
-  let value = word(name, value, false)?;
+  let value = word(name, value.unwrap_or_default(), false)?;
   Ok((!value.is_empty()).then_some(value))
 }

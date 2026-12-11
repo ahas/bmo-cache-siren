@@ -16,7 +16,7 @@ fn request<'a>(
     kind,
     flags,
     mode: "claude-code",
-    model,
+    model: Some(model),
     last_model: last,
     gap_s: gap,
     read: 0,
@@ -62,11 +62,12 @@ fn ttl_is_chosen_by_mode_and_longest_model_prefix() {
     ..Config::default()
   };
 
-  assert_eq!(config.ttl_for("claude-code", "claude-sonnet-5-20260901"), Some(300.0));
-  assert_eq!(config.ttl_for("claude-code", "claude-opus-5"), Some(3600.0));
-  assert_eq!(config.ttl_for("codex", "gpt-5.6-sol"), Some(1800.0));
-  assert_eq!(config.ttl_for("openrouter", "anthropic/claude-sonnet-5"), None);
-  assert_eq!(config.ttl_for("unlisted", "some-model"), Some(99.0));
+  assert_eq!(config.ttl_for("claude-code", Some("claude-sonnet-5-20260901")), Some(300.0));
+  assert_eq!(config.ttl_for("claude-code", Some("claude-opus-5")), Some(3600.0));
+  assert_eq!(config.ttl_for("codex", Some("gpt-5.6-sol")), Some(1800.0));
+  assert_eq!(config.ttl_for("openrouter", Some("anthropic/claude-sonnet-5")), None);
+  assert_eq!(config.ttl_for("unlisted", Some("some-model")), Some(99.0));
+  assert_eq!(config.ttl_for("claude-code", None), Some(3600.0), "no model reads the harness's `*`");
 }
 
 #[test]

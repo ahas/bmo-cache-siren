@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use crate::clock::{epoch_of, millis_of, now_local, ts_local};
 use crate::config::Config;
 use crate::event::{first_chars, level_for, squeeze, strip_tags};
-use crate::models::{model_name, rate_for};
+use crate::models::{Backend, Billing, billing_for, model_label};
 use crate::session::Session;
 use crate::wire::Usage;
 
@@ -121,15 +121,15 @@ fn read_system(
   match line.get("subtype").and_then(Value::as_str) {
     Some("model_refusal_fallback") => {
       session.flags.refusal = true;
-      let fallback = line.get("fallbackModel").and_then(Value::as_str).unwrap_or("");
+      let fallback = model_of(line.get("fallbackModel"));
       let note = format!(
         "{} → {} (scope {})",
         text_of(line.get("apiRefusalCategory")),
-        model_name(fallback),
+        model_label(fallback),
         text_of(line.get("scope"))
       );
-      let model = line.get("originalModel").and_then(Value::as_str).unwrap_or("");
-      Some(mark.event(session, Kind::Refusal, model, note))
+      let model = model_of(line.get("originalModel"));
+      Some(mark.event(Kind::Refusal, model, note, session))
     }
     Some("local_command") => {
       let content = match line.get("content") {
@@ -144,14 +144,12 @@ fn read_system(
       if !(content.contains("Set model") || content.to_lowercase().contains("effort")) {
         return None;
       }
-      let model = session.last_model.clone().unwrap_or_default();
       let note = first_chars(strip_tags(&content).trim(), NOTE_CHARS);
-      Some(mark.event(session, Kind::Cmd, &model, note))
+      Some(mark.event(Kind::Cmd, None, note, session))
     }
     Some("compact_boundary") => {
       session.flags.compact = true;
-      let model = session.last_model.clone().unwrap_or_default();
-      Some(mark.event(session, Kind::Compact, &model, "compact".into()))
+      Some(mark.event(Kind::Compact, None, "compact".into(), session))
     }
     _ => None,
   }
@@ -167,7 +165,7 @@ fn read_assistant(
 ) -> Option<Usage> {
   let empty = Map::new();
   let message = object(line.get("message")).unwrap_or(&empty);
-  let model = message.get("model").and_then(Value::as_str).unwrap_or("");
+  let model = model_of(message.get("model"));
   let content = message.get("content");
   if let Some(Value::Array(parts)) = content {
     remember_tools(parts, session);
@@ -179,7 +177,7 @@ fn read_assistant(
     origin,
     config,
   };
-  if api_error || model == "<synthetic>" {
+  if api_error || model == Some("<synthetic>") {
     let text = match content {
       Some(Value::Array(parts)) => parts
         .iter()
@@ -208,12 +206,7 @@ fn read_assistant(
     if !session.remember(&key) {
       return None;
     }
-    let model = session
-      .last_model
-      .clone()
-      .filter(|last| !last.is_empty())
-      .unwrap_or_else(|| model.into());
-    return Some(mark.event(session, kind, &model, first_chars(&text, NOTE_CHARS)));
+    return Some(mark.event(kind, model, first_chars(&text, NOTE_CHARS), session));
   }
 
   let usage = object(message.get("usage")).filter(|usage| !usage.is_empty())?;
@@ -251,10 +244,8 @@ fn read_assistant(
     prev_ctx: session.last_ctx,
   });
   let note = cause.map_or("", |cause| cause.as_str()).to_string();
-  let mut event = mark.event(session, kind, model, note);
-  let (rates, _) = rate_for(model);
-  let cost =
-    (input as f64 * rates.input + cc as f64 * rates.cache_write + read as f64 * rates.cache_read) / 1e6;
+  let mut event = mark.event(kind, model, note, session);
+  let (billing, _) = billing_for(model, mark.named());
   event.level = level_for(kind, new, event.backend, config);
   event.new_token_count = new;
   event.input_token_count = input;
@@ -264,11 +255,14 @@ fn read_assistant(
   event.context_token_count = new + read;
   event.previous_context_token_count = session.last_ctx;
   event.gap_ms = gap_s.map(|gap| (gap * 1000.0).round() as i64);
-  event.cost_usd = (cost * 1000.0).round() / 1000.0;
+  event.cost_usd = billing.cost_usd(input, cc, read);
+  event.unpriced = billing == Billing::Unpriced;
 
   session.seen = true;
   session.last_ts = at.or(session.last_ts);
-  session.last_model = Some(model.into());
+  if let Some(model) = model {
+    session.last_model = Some(model.into());
+  }
   session.last_ctx = new + read;
   session.flags = Default::default();
   Some(event)
@@ -301,20 +295,25 @@ struct Mark<'a> {
 }
 
 impl Mark<'_> {
+  /// The backend the line names: only `local` is read.
+  fn named(&self) -> Option<Backend> {
+    (self.line.get("backend").and_then(Value::as_str) == Some("local")).then_some(Backend::Local)
+  }
+
   /// A row of `kind` with no token counts, timed by the line's timestamp, else now.
-  fn event(&self, session: &Session, kind: Kind, model: &str, note: String) -> Usage {
+  fn event(&self, kind: Kind, model: Option<&str>, note: String, session: &Session) -> Usage {
     let at = self
       .line
       .get("timestamp")
       .and_then(Value::as_str)
       .and_then(ts_local)
       .unwrap_or_else(now_local);
-    let (_, backend) = rate_for(model);
+    let (_, backend) = billing_for(model, self.named());
     let cwd = self.line.get("cwd").and_then(Value::as_str).unwrap_or("");
     Usage {
       session_id: self.origin.sid.clone(),
-      model_name: model.into(),
-      model_label: model_name(model).into(),
+      model_name: model.map(Into::into),
+      model_label: model_label(model).into(),
       at: millis_of(&at),
       harness_name: HARNESS.into(),
       backend,
@@ -329,7 +328,8 @@ impl Mark<'_> {
       context_token_count: 0,
       previous_context_token_count: 0,
       gap_ms: None,
-      cost_usd: 0.0,
+      cost_usd: Some(0.0),
+      unpriced: false,
       project_name: self.origin.project.clone(),
       directory_name: cwd.rsplit('/').next().unwrap_or("").into(),
       subagent: self.origin.is_agent,
@@ -340,6 +340,11 @@ impl Mark<'_> {
       labels: BTreeMap::new(),
     }
   }
+}
+
+/// A line's model: its text, none where it names none.
+fn model_of(value: Option<&Value>) -> Option<&str> {
+  value.and_then(Value::as_str).filter(|model| !model.is_empty())
 }
 
 fn object(value: Option<&Value>) -> Option<&Map<String, Value>> {

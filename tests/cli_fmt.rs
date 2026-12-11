@@ -50,7 +50,7 @@ fn status_names_the_version_the_switch_and_the_window() {
 fn tail_pads_cuts_and_names_each_event() {
   let usage = Usage {
     session_id: "11111111-2222".into(),
-    model_name: "claude-opus-5".into(),
+    model_name: Some("claude-opus-5".into()),
     model_label: "Opus 5".into(),
     at: at(13, 52, 37),
     harness_name: "claude-code".into(),
@@ -66,7 +66,8 @@ fn tail_pads_cuts_and_names_each_event() {
     context_token_count: 150_000,
     previous_context_token_count: 0,
     gap_ms: None,
-    cost_usd: 0.75,
+    cost_usd: Some(0.75),
+    unpriced: false,
     project_name: "a-very-long-project-name".into(),
     directory_name: "app".into(),
     subagent: false,
@@ -131,7 +132,7 @@ fn stats_give_a_line_per_session() {
       session_id: "thread-0001".into(),
       project_name: "app".into(),
       harness_name: "codex".into(),
-      model_name: "gpt-5.6-sol".into(),
+      model_name: Some("gpt-5.6-sol".into()),
       request_count: 3,
       new_token_count: 1_000,
       cached_token_count: 3_000,
