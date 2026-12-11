@@ -135,3 +135,26 @@ fn the_newest_events_survive_broken_lines() {
   assert_eq!(window.iter().map(|event| event.id).collect::<Vec<_>>(), [2, 5]);
   assert_eq!(highest, 5);
 }
+
+#[test]
+fn a_prune_that_meets_a_line_that_is_no_event_stops_naming_it_and_leaves_the_file() {
+  let fixture = fixture();
+  let path = fixture._dir.path().join("events.jsonl");
+  let settings = json!({"armed": true, "ttlMs": 1000, "threshold": 1});
+  let event =
+    |id: i64| json!({"id": id, "at": id, "kind": "settings.changed", "data": settings}).to_string();
+
+  let whole = [event(1), event(2)].join("\n") + "\n";
+  fs::write(&path, &whole).unwrap();
+  assert_eq!(fixture.engine.prune_events(), Ok(()));
+  assert_eq!(fs::read_to_string(&path).unwrap(), "", "events far past the retention go");
+
+  let broken = [event(1), "not-json".into(), event(2)].join("\n") + "\n";
+  fs::write(&path, &broken).unwrap();
+  let refused = fixture.engine.prune_events().unwrap_err();
+  assert!(
+    refused.contains(&path.to_string_lossy().into_owned()) && refused.contains("line 2"),
+    "{refused}"
+  );
+  assert_eq!(fs::read_to_string(&path).unwrap(), broken);
+}

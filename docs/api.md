@@ -393,7 +393,7 @@ On a raised siren, when it is armed:
 
 `~/.claude/cache-siren`, or the directory `--data-dir` names (`docs/configuration.md`), holds the
 event log `events.jsonl` (one event per line, pruned to `retention_days`; a line of any other shape is
-skipped and pruned), `state.json` (transcript offsets; the daemon stops at start naming the file when it
+skipped on reading, and a prune that meets one stops with an error naming the file and the line and leaves the file as it was), `state.json` (transcript offsets; the daemon stops at start naming the file when it
 stands but cannot be read or holds no offsets), `token` (the bearer token),
 `cache-siren.log` (structured lines, cut to its last 4 MB past 8 MB), the generated `siren.wav` and the
 optional page images. Only the siren writes it.

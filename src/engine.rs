@@ -621,27 +621,26 @@ impl Engine {
 
   // ---- the event log
 
-  /// Drop the event-log lines older than `retention_days`, by an atomic rewrite; 0 keeps everything.
-  pub fn prune_events(&self) {
+  /// Drop the event-log lines older than `retention_days`, by an atomic rewrite; 0 keeps everything. A
+  /// line that is no event stops the prune with an error naming the file and the line, and the file stays
+  /// as it was.
+  pub fn prune_events(&self) -> Result<(), String> {
     let days = self.config().retention_days;
     let path = self.data.events();
     if days <= 0.0 || !path.exists() {
-      return;
+      return Ok(());
     }
     let horizon = now_millis() - (days * 86_400_000.0) as i64;
-    let outcome = {
+    let (removed, kept) = {
       let _held = self.events_file.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-      prune_file(&path, horizon)
+      prune_file(&path, horizon)?
     };
-    match outcome {
-      Ok((removed, kept)) if removed > 0 => {
-        self
-          .log
-          .info("events pruned", json!({"removed": removed, "kept": kept, "retention_days": days}));
-      }
-      Ok(_) => {}
-      Err(why) => self.log.error("prune failed", json!({"err": why.to_string()})),
+    if removed > 0 {
+      self
+        .log
+        .info("events pruned", json!({"removed": removed, "kept": kept, "retention_days": days}));
     }
+    Ok(())
   }
 }
 
@@ -838,18 +837,21 @@ fn replace_file(path: &Path, contents: &[u8]) -> io::Result<()> {
   Ok(())
 }
 
-/// Keep the event-log lines recorded at or after `horizon`; a line that is no event counts as oldest.
-/// Rewritten only when something goes; the number removed and kept.
-fn prune_file(path: &Path, horizon: i64) -> io::Result<(usize, usize)> {
-  let text = fs::read(path)?;
+/// Keep the event-log lines recorded at or after `horizon`. Rewritten only when something goes; the
+/// number removed and kept. A line that is no event is an error naming the file and the line, and
+/// nothing is rewritten.
+fn prune_file(path: &Path, horizon: i64) -> Result<(usize, usize), String> {
+  let text = fs::read(path).map_err(|why| format!("{} cannot be read: {why}", path.display()))?;
   let mut kept = Vec::new();
   let mut removed = 0;
   let mut kept_count = 0;
-  for raw in text.split(|&byte| byte == b'\n') {
+  for (index, raw) in text.split(|&byte| byte == b'\n').enumerate() {
     if raw.iter().all(u8::is_ascii_whitespace) {
       continue;
     }
-    let at = serde_json::from_slice::<Event>(raw).map_or(i64::MIN, |event| event.at);
+    let at = serde_json::from_slice::<Event>(raw)
+      .map_err(|why| format!("{} line {} is no event: {why}", path.display(), index + 1))?
+      .at;
     if at >= horizon {
       kept.extend_from_slice(raw);
       kept.push(b'\n');
@@ -859,7 +861,7 @@ fn prune_file(path: &Path, horizon: i64) -> io::Result<(usize, usize)> {
     }
   }
   if removed > 0 {
-    replace_file(path, &kept)?;
+    replace_file(path, &kept).map_err(|why| format!("{} cannot be rewritten: {why}", path.display()))?;
   }
   Ok((removed, kept_count))
 }

@@ -44,7 +44,9 @@ fn scan_loop(engine: &Engine) {
 fn prune_loop(engine: &Engine) {
   thread::sleep(FIRST_PRUNE_AFTER);
   loop {
-    engine.prune_events();
+    if let Err(why) = engine.prune_events() {
+      engine.log().error("prune failed", json!({"err": why}));
+    }
     thread::sleep(Duration::from_secs_f64(engine.config().prune_every_s.max(PRUNE_AT_MOST_EVERY_S)));
   }
 }
