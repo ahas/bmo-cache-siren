@@ -43,7 +43,8 @@ Claude Code 的会话记录,同时接收不留会话记录的运行器通过回�
 | `burst` | 所有会话在 60 秒内的新 token 合计达到 500K | red |
 
 red 级别的请求或 burst 会拉响警笛,每个会话在每个冷却期内只响一次。由本地模型处理的请求不产生费用,因此级别
-不会超过 yellow。
+不会超过 yellow。行用自己的 `backend` 字段指明本地后端。费率表中没有的 Claude 模型,以及没有任何行指明后端的其他
+模型,都是 unpriced:不计费用,事件会连同模型名称标明 `unpriced`,日志中每个模型只记一次,级别也不再被限制在 yellow。
 
 cold 请求会附带可能的原因:`session_start`、`model_switch`、`effort_model`、`compact`、`ttl_expired`(间隔超过了
 该模式和模型的缓存寿命)、`prefix_changed`(读回的内容不到上一次上下文的一半)、`tool_search`、`image` 或

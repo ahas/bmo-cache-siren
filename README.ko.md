@@ -48,7 +48,9 @@ BMO 머신에서는 에이전트가 인덱스의 INSTALL.md(`bmo install`, https
 | `burst` | 모든 세션을 합쳐 60초 안의 새 토큰이 500K에 도달 | red |
 
 red 요청이나 burst는 사이렌을 울리며, 세션마다 쿨다운당 한 번만 울립니다. 로컬 모델이 처리한 요청은 비용이
-들지 않으므로 yellow를 넘지 않습니다.
+들지 않으므로 yellow를 넘지 않습니다. 행은 자체 `backend` 필드로 로컬 백엔드를 밝힙니다. 요율표에 없는 Claude
+모델과, 어떤 행도 백엔드를 밝히지 않은 그 밖의 모델은 unpriced입니다. 비용이 없고, 이벤트가 모델 이름과 함께
+`unpriced`라고 말하며, 로그에는 모델마다 한 번 남고, 레벨은 yellow로 묶이지 않습니다.
 
 cold 요청에는 유력한 원인이 붙습니다. `session_start`, `model_switch`, `effort_model`, `compact`,
 `ttl_expired`(간격이 해당 모드와 모델의 캐시 수명을 넘김), `prefix_changed`(직전 컨텍스트의 절반 미만만 다시
