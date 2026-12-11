@@ -1,5 +1,6 @@
 //! The HTTP API and the pages (docs/api.md): health, the events and their stream, the stats, the settings
-//! and the siren tests behind the bearer token, and the pages and their assets outside it. Every JSON
+//! and the siren tests behind the bearer token or a unit's key, and the pages and their assets, which the siren's
+//! own relations open to everyone. Every JSON
 //! answer is UTF-8 with `Cache-Control: no-store`, and every failure is the common error shape.
 
 use std::convert::Infallible;
@@ -21,6 +22,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use tokio::sync::watch;
 
+use crate::admission::{Admission, Denial, need_of};
 use crate::clock::now_millis;
 use crate::config::persist_config;
 use crate::engine::{Engine, Filter, Refusal};
@@ -40,6 +42,8 @@ pub struct App {
   web_dir: PathBuf,
   config_path: Option<PathBuf>,
   token: String,
+  /// What admits a call beside the token: the siren's own lines, and the account service's answer for a key.
+  admission: Admission,
   /// Serialises settings changes, so the live settings and the file agree on the last one.
   settings_lock: Mutex<()>,
   /// Turns true once the daemon stops, which ends every open stream.
@@ -58,9 +62,16 @@ impl App {
       web_dir: web_dir.into(),
       config_path,
       token: token.into(),
+      admission: Admission::standalone(),
       settings_lock: Mutex::new(()),
       stopping: watch::Sender::new(false),
     }
+  }
+
+  /// The app admitting a call by `admission` beside its token.
+  pub fn with_admission(mut self, admission: Admission) -> App {
+    self.admission = admission;
+    self
   }
 
   /// Ends every open stream, so a graceful stop waits only for the answers under way.
@@ -85,14 +96,14 @@ pub fn router(app: Arc<App>) -> Router {
     .route("/events", get(events).post(create_usage))
     .route("/stats", get(stats))
     .route("/settings", get(settings).patch(change_settings))
-    .route("/siren-tests", post(siren_test))
-    .route_layer(middleware::from_fn_with_state(app.clone(), authorize));
+    .route("/siren-tests", post(siren_test));
   let pages = Router::new()
     .route("/", get(index))
     .route("/demo", get(demo))
     .route("/asset/{name}", get(asset));
   api
     .merge(pages)
+    .route_layer(middleware::from_fn_with_state(app.clone(), authorize))
     .fallback(no_route)
     .method_not_allowed_fallback(no_route)
     .with_state(app)
@@ -149,8 +160,13 @@ struct TokenQuery {
   access_token: Option<String>,
 }
 
-/// Every API request is let in only with the service's token, as its bearer or as `access_token`.
+/// A route is let in where the siren's own lines give it to everyone, or with the service's token or the key of a
+/// unit holding the relation it asks, as the bearer or as `access_token`.
 async fn authorize(State(app): Shared, request: Request, next: Next) -> Response {
+  let need = need_of(request.method(), request.uri().path());
+  if app.admission.is_open(need) {
+    return next.run(request).await;
+  }
   let bearer = request
     .headers()
     .get(header::AUTHORIZATION)
@@ -162,10 +178,27 @@ async fn authorize(State(app): Shared, request: Request, next: Next) -> Response
       .ok()
       .and_then(|query| query.0.access_token)
   });
-  match given {
-    Some(token) if token == app.token => next.run(request).await,
-    Some(_) => refused(StatusCode::UNAUTHORIZED, "unauthorized", "The bearer token is not the service's."),
-    None => refused(StatusCode::UNAUTHORIZED, "unauthorized", "The request carries no bearer token."),
+  let Some(given) = given else {
+    return refused(StatusCode::UNAUTHORIZED, "unauthorized", "The request carries no bearer token.");
+  };
+  if given == app.token {
+    return next.run(request).await;
+  }
+  match app.admission.admit_key(&given, need).await {
+    Ok(()) => next.run(request).await,
+    Err(Denial::Unauthorized) => {
+      refused(StatusCode::UNAUTHORIZED, "unauthorized", "The bearer token is not the service's.")
+    }
+    Err(Denial::Forbidden) => refused(
+      StatusCode::FORBIDDEN,
+      "forbidden",
+      "The key is no unit's, or its unit holds no relation to this route.",
+    ),
+    Err(Denial::Unchecked(why)) => refused(
+      StatusCode::SERVICE_UNAVAILABLE,
+      "not-ready",
+      format!("The key could not be checked: {why}"),
+    ),
   }
 }
 

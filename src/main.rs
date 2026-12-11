@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use cache_siren::admission::{Account, Admission, designed};
 use cache_siren::cli;
 use cache_siren::client::SirenClient;
 use cache_siren::clocks;
@@ -319,6 +320,10 @@ fn run(serve: Serve, reach: &Reach) -> ExitCode {
   // The daemon's config file, `--config` on the command line, created with the defaults when missing.
   let config_path = reach.config.clone().unwrap_or_else(|| root.join("config.json"));
   let config = load_config(&config_path, Config::defaults(data.root()), &log);
+  let account = match Account::of(&config) {
+    Ok(account) => account,
+    Err(why) => return unreached(&why),
+  };
   log.info(
     "start",
     json!({"pid": std::process::id(), "port": config.port, "version": cache_siren::VERSION,
@@ -340,11 +345,22 @@ fn run(serve: Serve, reach: &Reach) -> ExitCode {
   }
 
   let web_dir = serve.web_dir.unwrap_or_else(|| root.join("web"));
-  let app = Arc::new(App::new(engine.clone(), web_dir, Some(config_path), token));
+  let admission = Admission::new(
+    account.clone(),
+    designed().unwrap_or_else(|why| {
+      log.error("no route is opened to everyone", json!({"err": why}));
+      Vec::new()
+    }),
+  );
+  let app = Arc::new(App::new(engine.clone(), web_dir, Some(config_path), token).with_admission(admission));
   let stopping = app.clone();
   let runtime = tokio::runtime::Runtime::new().expect("a runtime");
   let served = runtime.block_on(async {
     clocks::start(engine.clone());
+    if let Some(account) = &account {
+      let told = log.clone();
+      account.declare_in_background(move |line| told.info("relations", json!({"said": line})));
+    }
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     log.info("listening", json!({"addr": format!("127.0.0.1:{port}")}));
     // A stop ends the open streams, then waits for the answers under way to finish.

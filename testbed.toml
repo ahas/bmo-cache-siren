@@ -14,8 +14,9 @@ quick = ["korean", "layout", "dependencies", "cargo-profile", "shared-versions",
 personal_data_allowed = ["dev@ahas.io"]
 # No code file of the checkout holds Korean, so the ledger allows none anywhere.
 korean_ledger = "korean-ledger.json"
-# The siren builds on no other repository's library: every crate it names comes from the registry.
-base_libraries = []
+# The siren builds on no other repository's library but the base one of the account service's client: every other
+# crate it names comes from the registry.
+base_libraries = ["bmo-chain"]
 
 # The repository whose root holds the shared versions the manifests and the lock hold to.
 [check.shared_versions]
@@ -48,6 +49,13 @@ units = ["deploy/systemd/*.service"]
 id = "data-root"
 phase = "before-flip"
 command = "mkdir -p \"$HOME/.local/share/bmo-cache-siren/data\""
+
+# The siren's identity key, the one it declares its relations under; a key that stands is left as it is (the
+# testbed's docs/boundary.md, 「`identity`」).
+[[deploy.step]]
+id = "identity"
+phase = "before-flip"
+command = "bmo-testbed identity cache-siren"
 
 
 # This service's standing line in every agent's brain, declared once the service is up (the brain's

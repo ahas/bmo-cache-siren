@@ -51,8 +51,19 @@ flowchart TD
   the `CACHE_SIREN_TOKEN` line of the line file `install.toml` declares, under the install's data root;
   `bmo install --rotate` does not reach it, as it rotates declared tokens alone, so the line is set to the
   new token by hand and the unit reading that file restarted.
-- **Pages.** The pages and their assets (below) take no token: the live page reads it from its own
-  address's fragment, which `bmo-cache-siren page` prints.
+- **Keys.** Where `account_url` names an account service (`docs/configuration.md`), a bearer or
+  `access_token` that is not the token is taken as the key of a unit and asked of the account service: it is
+  let in where its unit holds `viewer` (a read) or `editor` (any other method) on the object of the route's
+  kind. A key the service does not know, or whose unit holds no such relation, is `403` `forbidden`; where the
+  service does not answer, nothing is let in, `503` `not-ready`.
+- **Relations.** The siren's own design is `relations.toml` at the repository root, which the binary carries
+  and declares to the account service under the siren's key as it starts (`env/identity/cache-siren.token` of
+  the platform's data root), asking again until the service answers. The objects are `cache-siren/health:root`
+  for `GET /health`, `cache-siren/event:*` for the events and the stats, `cache-siren/settings:*` for the
+  settings, `cache-siren/siren:*` for the siren tests and `cache-siren/page:*` for the pages.
+- **Pages.** The pages and their assets (below) take no token, because the siren's own lines give
+  `cache-siren/page:*` to everyone: the live page reads the token from its own address's fragment, which
+  `bmo-cache-siren page` prints.
 - **Bodies.** A body is JSON, at most 65536 bytes. Every JSON answer is UTF-8 with
   `Cache-Control: no-store`.
 
@@ -62,14 +73,16 @@ flowchart TD
 | --- | --- | --- |
 | 400 | `bad-request` | the body or the query is not the shape the route takes; the sentence names what is wrong |
 | 401 | `unauthorized` | the token is missing or wrong |
+| 403 | `forbidden` | the key is no unit's the account service knows, or its unit holds no relation to the route |
 | 404 | `no-route` | no route answers this method and path |
 | 404 | `not-found` | a page asset that is not there |
 | 409 | `conflict` | a settings change the settings as they stand do not allow |
 | 410 | `gone` | a resume from before the event window |
 | 413 | `too-large` | the body is over 65536 bytes |
 | 500 | `failed` | the service failed; the sentence is the failure |
+| 503 | `not-ready` | the account service did not answer, so a key could not be checked |
 
-Each route below lists the codes of its own; `unauthorized`, `no-route`, `too-large` and `failed` can
+Each route below lists the codes of its own; `unauthorized`, `forbidden`, `not-ready`, `no-route`, `too-large` and `failed` can
 answer any of them.
 
 ## Health
@@ -252,7 +265,7 @@ whatever the cooldown. It keeps nothing and records no event. The answer is 200 
 
 ## Pages
 
-Outside the API, served with no token:
+Outside the API, served with no token, as the siren's own lines give them to everyone:
 
 - **`GET /`**: the live page, `web/index.html`. It reads the token from its address's fragment
   (`#access_token=<token>`), keeps it for the browser tab, reads the newest events as a page, then

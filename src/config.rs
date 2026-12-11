@@ -51,6 +51,12 @@ pub struct Config {
   pub retention_days: f64,
   #[serde(serialize_with = "whole")]
   pub prune_every_s: f64,
+  /// The account service the siren declares its relations to and asks whom a key belongs to; empty names none.
+  pub account_url: String,
+  /// The file holding the token the siren asks the account service with.
+  pub account_token_file: String,
+  /// The platform's data root, whose `env/identity` folder holds the siren's key; empty reads `BMO_DATA_DIR`.
+  pub platform_data_root: String,
   #[serde(flatten)]
   pub extra: Map<String, Value>,
 }
@@ -110,6 +116,9 @@ impl Config {
       ring: 600,
       retention_days: 7.0,
       prune_every_s: 21_600.0,
+      account_url: String::new(),
+      account_token_file: String::new(),
+      platform_data_root: String::new(),
       extra: Map::new(),
     }
   }

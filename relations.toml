@@ -1,0 +1,50 @@
+# What the siren's design allows, as relations (bmo-chat's docs/chain.md, 「The relations a unit designs」). The siren
+# declares them to the account service as it starts, under its own key; docs/api.md, 「Access」 says which route asks
+# which object. A read asks `viewer`, a write `editor`.
+
+# The live page, the demo page and the page images take no token; the page reads its token from its address.
+[[relation]]
+subject = "public:anyone"
+relation = "viewer"
+object = "cache-siren/page:*"
+why = "Anyone opens the live page and the demo page, which draw nothing the API does not give a token."
+
+# The health route is behind the token; the testbed reads it after a deployment.
+[[relation]]
+subject = "service:testbed"
+relation = "viewer"
+object = "cache-siren/health:root"
+why = "The testbed reads the health of the daemon it deployed."
+
+# The console's cache siren screen reads the events, the stats and the settings.
+[[relation]]
+subject = "service:web"
+relation = "viewer"
+object = "cache-siren/event:*"
+why = "The console reads the events and the stats for its cache siren screen."
+
+[[relation]]
+subject = "service:web"
+relation = "viewer"
+object = "cache-siren/settings:*"
+why = "The console reads the settings for its warning line and its chart's scale."
+
+# Agency's processes: a runner posts the usage of a request, and a harness's MCP tools read the stats and the events
+# and widen or narrow the siren.
+[[relation]]
+subject = "service:agency"
+relation = "editor"
+object = "cache-siren/event:*"
+why = "A runner posts the usage of a request it made, and a harness reads how well its prompt cache holds."
+
+[[relation]]
+subject = "service:agency"
+relation = "editor"
+object = "cache-siren/settings:*"
+why = "A harness widens or narrows the siren with the settings tool."
+
+# no relation: the siren reads the transcripts of the machine's own Claude Code sessions as files of the account that runs it, and plays its sound and speaks through the machine's own player and voice command.
+# no relation: the bmo-cache-siren verbs, the MCP server and the page verb read the token file of the data directory, a file only the account that runs the daemon reads; no call between two principals of the account service.
+# no relation: nobody calls POST /siren-tests under a key; it takes the siren's token alone until a unit is given editor on `cache-siren/siren:*`.
+# no relation: the daemon binds the loopback alone and the overlay app is the account's own process, so neither is a call between units.
+# no relation: the siren's standing line in every agent's brain is declared by the brain's holder verb at deploy, the brain's own.

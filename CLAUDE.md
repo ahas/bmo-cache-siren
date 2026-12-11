@@ -1,17 +1,20 @@
 # Working in bmo-cache-siren
 
 A daemon that watches prompt-cache hits and new tokens per model request and sounds a siren when new
-tokens jump; an upstream unit that a harness takes as an MCP server, calling no other service.
+tokens jump; an upstream unit that a harness takes as an MCP server, calling no other service but the account
+service, which it declares its relations to and asks whom a key belongs to.
 `README.md` is the overview; `docs/` describes the API, the configuration and porting.
 
 ## Principles
 
 - **It runs on its own.** The siren builds, tests and runs from this checkout alone, with no context
-  from any other repository: no crate, file or setting of another repository is read.
+  from any other repository: no crate, file or setting of another repository is read but the base library
+  `bmo-chain`, the account service's client.
 - **Only documented APIs.** Other services and harnesses meet it only through the routes, the client
-  and the MCP tools `docs/api.md` states; it calls no other service.
-- **It knows no caller.** No route, field, tool or document names a caller; a poster's `scope`,
-  `actorName` and `labels` are carried and never read.
+  and the MCP tools `docs/api.md` states; it calls no other service but the account service.
+- **It knows no caller.** No route, field, tool or document names a caller, and no code branches on one; only
+  `relations.toml` names the units its design lets call it. A poster's `scope`, `actorName` and `labels` are
+  carried and never read.
 - **References run one way.** The lowest service owns a shared policy value and the others read it from
   that service; this repository holds only what it uses itself.
 
@@ -25,7 +28,8 @@ tokens jump; an upstream unit that a harness takes as an MCP server, calling no 
     `transcript.rs` reads one transcript line, `posted.rs` one posted usage, `event.rs` the level.
   - `attribution.rs` and `config.rs`: the kinds, the cause ladder, the configuration and the settings'
     keys.
-  - `server.rs`: the HTTP routes, the stream and the token; `token.rs`: the token file; `clocks.rs`:
+  - `server.rs`: the HTTP routes, the stream and the token; `admission.rs`: the relations (`relations.toml`) it
+    declares and the keys it admits; `token.rs`: the token file; `clocks.rs`:
     the scan, prune and alive clocks; `siren.rs`: the cooldown, the player and the voice.
   - `client.rs`: the Rust client; `mcp.rs`: the MCP server's tools over it; `cli.rs`: the verbs' lines.
 - `package/`: the TypeScript client, its types generated from `docs/openapi.json`.

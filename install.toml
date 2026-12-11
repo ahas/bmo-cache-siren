@@ -21,14 +21,21 @@ what = "Installs the TypeScript client's packages for its checks; the Bun runtim
 name = "cache-siren.server"
 number = 9022
 
-# The config file the unit hands the daemon, naming the port the install chose and nothing else.
+# The config file the unit hands the daemon, naming the port the install chose and the account service the daemon
+# declares its relations to and asks whom a key belongs to (docs/configuration.md).
 [[settings]]
 file = "prefix:bmo-cache-siren/data/config.json"
 text = """
-{ "port": {{port.cache-siren.server}} }
+{
+  "port": {{port.cache-siren.server}},
+  "account_url": "{{value.web.address}}",
+  "account_token_file": "{{data_root}}/env/web.token",
+  "platform_data_root": "{{data_root}}"
+}
 """
 
-# The console reaches the daemon with the token it mints at its first start, so these lines wait until it stands.
+# The console reaches the daemon with the token it mints at its first start, so these lines wait until it stands. A key
+# of the console's own is taken beside it (relations.toml).
 [[line]]
 file = "env/web-console.env"
 key = "CACHE_SIREN_ADDRESS"

@@ -65,7 +65,9 @@
           }
         },
         "x-codes": [
-          "unauthorized"
+          "unauthorized",
+          "forbidden",
+          "not-ready"
         ]
       }
     },
@@ -101,6 +103,8 @@
         },
         "x-codes": [
           "unauthorized",
+          "forbidden",
+          "not-ready",
           "bad-request",
           "gone"
         ],
@@ -192,6 +196,8 @@
         },
         "x-codes": [
           "unauthorized",
+          "forbidden",
+          "not-ready",
           "bad-request"
         ],
         "requestBody": {
@@ -230,6 +236,8 @@
         },
         "x-codes": [
           "unauthorized",
+          "forbidden",
+          "not-ready",
           "bad-request"
         ],
         "parameters": [
@@ -284,7 +292,9 @@
           }
         },
         "x-codes": [
-          "unauthorized"
+          "unauthorized",
+          "forbidden",
+          "not-ready"
         ]
       },
       "patch": {
@@ -310,6 +320,8 @@
         },
         "x-codes": [
           "unauthorized",
+          "forbidden",
+          "not-ready",
           "bad-request",
           "conflict"
         ],
@@ -348,7 +360,9 @@
           }
         },
         "x-codes": [
-          "unauthorized"
+          "unauthorized",
+          "forbidden",
+          "not-ready"
         ]
       }
     }
@@ -1121,7 +1135,7 @@
     },
     "responses": {
       "Error": {
-        "description": "A failure, in the common error shape. The codes:\n- `bad-request` (400): the body or the query is not the shape the route takes\n- `unauthorized` (401): the bearer token is missing or wrong\n- `no-route` (404): no route answers this method and path\n- `conflict` (409): a settings change the settings as they stand do not allow\n- `gone` (410): a resume from before the event window\n- `too-large` (413): the body is over 65536 bytes\n- `failed` (500): the service failed",
+        "description": "A failure, in the common error shape. The codes:\n- `bad-request` (400): the body or the query is not the shape the route takes\n- `unauthorized` (401): the bearer token or a unit's key is missing or wrong\n- `forbidden` (403): the key is no unit's the account service knows, or its unit holds no relation to the route\n- `no-route` (404): no route answers this method and path\n- `conflict` (409): a settings change the settings as they stand do not allow\n- `gone` (410): a resume from before the event window\n- `too-large` (413): the body is over 65536 bytes\n- `failed` (500): the service failed\n- `not-ready` (503): the account service did not answer, so the key could not be checked",
         "content": {
           "application/json": {
             "schema": {

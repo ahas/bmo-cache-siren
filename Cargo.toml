@@ -1,6 +1,7 @@
 # The siren is one package: the library holds the daemon's parts, its client and its MCP server, and the
 # binary runs them. Every test lives in `tests/`. Versions follow the ones the bmo services already
-# build with, so one cargo cache serves them all; nothing here reaches another repository.
+# build with, so one cargo cache serves them all; the one other crate is the base library of the account
+# service's client.
 [package]
 name = "bmo-cache-siren"
 description = "Live watch of prompt-cache hits and new tokens per request, with a siren on sudden re-prefills"
@@ -20,6 +21,8 @@ path = "src/main.rs"
 
 [dependencies]
 axum = { version = "0.8.9", features = ["macros", "multipart", "ws"] }
+# The account service's client: the relations this siren declares and the keys of the units that call it.
+bmo-chain = { path = "../../base/chat/chain" }
 chrono = "0.4.45"
 clap = { version = "4.6.7", features = ["derive", "env"] }
 futures-util = "0.3.34"

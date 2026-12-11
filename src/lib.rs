@@ -2,6 +2,7 @@
 //! when new tokens jump. `docs/api.md` states every route, the client, the command and the harness plugin,
 //! `docs/configuration.md` every key.
 
+pub mod admission;
 pub mod attribution;
 pub mod burst;
 pub mod cli;

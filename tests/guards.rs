@@ -1,4 +1,4 @@
-//! What holds for the whole checkout: the manifest names only registry crates from its own list, and no
+//! What holds for the whole checkout: the manifest names only registry crates from its own list and the base library, and no
 //! file but the README's translations holds Korean.
 
 use std::fs;
@@ -6,9 +6,10 @@ use std::path::{Path, PathBuf};
 
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
-/// The crates the daemon is built from, each from the registry.
-const DEPENDENCIES: [&str; 15] = [
+/// The crates the daemon is built from, each from the registry but the account service's client.
+const DEPENDENCIES: [&str; 16] = [
   "axum",
+  "bmo-chain",
   "chrono",
   "clap",
   "futures-util",
@@ -24,6 +25,9 @@ const DEPENDENCIES: [&str; 15] = [
   "tempfile",
   "tokio",
 ];
+/// The one crate of another repository: the base library of the account service's client, by its path.
+const BASE_LIBRARY: &str = "bmo-chain";
+const BASE_LIBRARY_PATH: &str = "../../base/chat/chain";
 /// The crates only the tests use.
 const DEV_DEPENDENCIES: [&str; 1] = ["toml"];
 
@@ -46,6 +50,13 @@ fn registry_crates(manifest: &toml::Table, table: &str) -> Vec<String> {
   };
   for (name, spec) in crates {
     let spec = spec.as_table();
+    if name == BASE_LIBRARY {
+      assert!(
+        spec.is_some_and(|spec| spec.get("path").and_then(toml::Value::as_str) == Some(BASE_LIBRARY_PATH)),
+        "{table}: {name} is taken from anywhere but the base library"
+      );
+      continue;
+    }
     assert!(!name.starts_with("bmo-"), "{table}: {name} is a bmo package");
     assert!(
       spec.is_none_or(|spec| !spec.contains_key("path")),

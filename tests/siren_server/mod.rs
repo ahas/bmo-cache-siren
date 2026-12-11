@@ -2,9 +2,12 @@
 //! and its own config file, read the way the daemon reads it at start. No transcript is scanned and no
 //! background clock runs; only the routes do. The server stops when the value is dropped.
 
+pub mod account;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use cache_siren::admission::Admission;
 use cache_siren::client::SirenClient;
 use cache_siren::{App, Config, DataDir, Engine, Log, Silent, load_config, router};
 use serde_json::Value;
@@ -25,6 +28,11 @@ pub struct SirenServer {
 impl SirenServer {
   /// Start a server; `config`, when given, is written to the config file before it is read.
   pub async fn start(config: Option<Value>) -> SirenServer {
+    Self::start_admitting(config, Admission::standalone()).await
+  }
+
+  /// Start a server that admits calls as `admission` says, beside the token.
+  pub async fn start_admitting(config: Option<Value>, admission: Admission) -> SirenServer {
     let dir = tempfile::tempdir().unwrap();
     let config_path = dir.path().join("config.json");
     if let Some(config) = config {
@@ -34,7 +42,7 @@ impl SirenServer {
     let config = load_config(&config_path, Config::defaults(dir.path()), &log);
     let engine = Arc::new(Engine::new(config, DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap());
     let web = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("web");
-    let app = Arc::new(App::new(engine, web, Some(config_path.clone()), TOKEN));
+    let app = Arc::new(App::new(engine, web, Some(config_path.clone()), TOKEN).with_admission(admission));
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());

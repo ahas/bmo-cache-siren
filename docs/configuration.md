@@ -58,6 +58,9 @@ same file. Every other key changes only by editing the file and restarting.
 | `ring` | 600 | start | events held in the window and restored from the event log at start |
 | `retention_days` | 7 | start | event-log lines older than this are pruned; 0 keeps everything |
 | `prune_every_s` | 21600 | start | seconds between prunes, at least 600; the first runs 30 seconds after start |
+| `account_url` | `""` | start | the account service's address, which the siren declares its relations to and asks whom a key belongs to (`docs/api.md`, Access); empty names none, so the token alone is taken |
+| `account_token_file` | `""` | start | the file holding the token the account service is asked with, required where `account_url` is set |
+| `platform_data_root` | `""` | start | the platform's data root, whose `env/identity/cache-siren.token` is the siren's key; empty reads `BMO_DATA_DIR`, else `~/.local/share/bmo/data` |
 
 ## Deployment notes
 
@@ -71,5 +74,6 @@ same file. Every other key changes only by editing the file and restarting.
 - The systemd unit passes `--data-dir` under the deployment's data root, so the config file and
   everything the daemon writes stand in that one folder, kept across releases; `~/.claude/cache-siren`
   is another installation's data directory and this unit writes nothing there.
-- An install writes that config file before the first start, naming only `port`, the port it chose for
-  the siren, which it also gives the console; every other key keeps its default.
+- An install writes that config file before the first start, naming `port`, the port it chose for
+  the siren, which it also gives the console, and the account service's address, token file and the
+  platform's data root; every other key keeps its default.

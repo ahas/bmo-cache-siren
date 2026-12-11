@@ -365,12 +365,14 @@ export interface components {
         /**
          * @description A failure, in the common error shape. The codes:
          *     - `bad-request` (400): the body or the query is not the shape the route takes
-         *     - `unauthorized` (401): the bearer token is missing or wrong
+         *     - `unauthorized` (401): the bearer token or a unit's key is missing or wrong
+         *     - `forbidden` (403): the key is no unit's the account service knows, or its unit holds no relation to the route
          *     - `no-route` (404): no route answers this method and path
          *     - `conflict` (409): a settings change the settings as they stand do not allow
          *     - `gone` (410): a resume from before the event window
          *     - `too-large` (413): the body is over 65536 bytes
          *     - `failed` (500): the service failed
+         *     - `not-ready` (503): the account service did not answer, so the key could not be checked
          */
         Error: {
             headers: {
