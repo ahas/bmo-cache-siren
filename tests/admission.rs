@@ -15,6 +15,10 @@ const KIND_RELATIONS: [&str; 4] = ["viewer", "editor", "member", "act_for"];
 
 /// The siren admitting by the account service at `address`, whose key is stored in `root`.
 fn admitting(address: &str, root: &std::path::Path) -> Admission {
+  // The unit's key stands before the service starts, as the identity step makes it.
+  std::fs::create_dir_all(root.join("env/identity")).unwrap();
+  std::fs::write(root.join("env/identity/cache-siren.token"), "key-siren\n").unwrap();
+
   Admission::new(Some(Account::new(address, "account-token", root.to_path_buf())), designed().unwrap())
 }
 
@@ -137,6 +141,11 @@ async fn a_key_is_admitted_by_the_relation_its_unit_declared_and_refused_without
   assert_eq!(status(&server, "/stats?access_token=key-web", None).await.0, 200, "a key in the query");
   let (code, said) = server.post("/events", &json!({})).await;
   assert_eq!((code, said["code"].as_str()), (400, Some("bad-request")), "the token still posts");
+
+  assert!(
+    account.checks().iter().all(|check| check["askedUnder"] == "key-siren"),
+    "every check names the unit asking under its key"
+  );
 
   let asked: Vec<(Value, Value, Value)> = account
     .checks()

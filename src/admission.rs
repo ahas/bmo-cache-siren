@@ -37,7 +37,8 @@ pub struct Account {
 impl Account {
   pub fn new(address: &str, token: &str, data_root: PathBuf) -> Self {
     Self {
-      chain: Chain::new(address, token, NAMESPACE, ASK_WAIT),
+      chain: Chain::new(address, token, NAMESPACE, ASK_WAIT)
+        .keyed(identity_key(&data_root, NAMESPACE).ok()),
       data_root,
     }
   }
