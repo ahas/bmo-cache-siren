@@ -5,7 +5,7 @@ person or an agent setting the siren up on a new host can follow it step by step
 
 In one line: the daemon, its client, its MCP server and its browser page run on any OS a Rust toolchain
 builds for; the overlay app, the siren player and autostart are per platform. The siren calls no other
-service, so nothing else has to be running.
+service but an account service its settings name, so nothing else has to be running.
 
 ## The OS-independent core
 

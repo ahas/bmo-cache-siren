@@ -20,8 +20,8 @@ field, its type or meaning, an error code, an event kind) changes this document 
 - **An upstream.** A harness takes it as an MCP server with no other service running. It knows no
   caller: a posted request is grouped by the caller's opaque `scope`, attributed by `actorName` and
   carries the caller's `labels`, and nothing in the service reads any of them.
-- **It calls no other service.** It reads the harness transcripts on its own disk and takes the
-  usage a runner posts; nothing else comes in, and nothing goes out but its answers and its siren.
+- **It calls the account service alone, and only where the settings name one** (Access). It reads the
+  harness transcripts on its own disk and takes the usage a runner posts.
 - **One resource per route**, in the common wire format: camelCase keys, times as integers of epoch
   milliseconds, a page as `{"items": [...], "more": boolean}`, and every failure as a non-2xx status
   with a body of exactly `code` and `error`.

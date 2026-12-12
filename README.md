@@ -7,7 +7,8 @@ new tokens jump. It tails Claude Code transcripts without adding any logging of 
 usage reported over loopback by runners that leave no transcript, classifies each request, names
 the likely cause of a cache miss and sounds an alert when a request or a burst of requests
 re-prefills a large context. A harness takes it as an MCP server (`bmo-cache-siren mcp`, with the
-`bmo-cache-siren` skill) to read how well its own cache is holding; it calls no other service.
+`bmo-cache-siren` skill) to read how well its own cache is holding; the only service it calls is the
+account service, and only where the settings name one.
 
 A cold re-prefill is easy to miss and expensive: a handful of sessions restarting cold at once can
 push millions of tokens through the prefill in a minute and spend a large share of a five-hour quota
