@@ -3,6 +3,7 @@
 
 mod siren_server;
 
+mod account_settings;
 mod admission;
 mod api;
 mod attribute;

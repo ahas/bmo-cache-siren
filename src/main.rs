@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use cache_siren::account_settings;
 use cache_siren::admission::{Account, Admission, designed};
 use cache_siren::cli;
 use cache_siren::client::SirenClient;
@@ -156,6 +157,12 @@ enum Verb {
   Mcp,
   /// Print the OpenAPI document.
   Openapi,
+  /// Name the account service in the config file where it names none.
+  AccountSettings {
+    /// The platform's data root, whose env/web.env and env/web.token name the account service.
+    #[arg(long)]
+    data_root: PathBuf,
+  },
   /// Restart the daemon under the host's service manager.
   Restart,
   /// The last lines of the daemon's log.
@@ -195,6 +202,16 @@ fn main() -> ExitCode {
     Verb::Openapi => {
       print!("{}", openapi::openapi_json());
       ExitCode::SUCCESS
+    }
+    Verb::AccountSettings { data_root } => {
+      let config = reach.config.clone().unwrap_or_else(|| install_root().join("config.json"));
+      match account_settings::fill(&config, &data_root) {
+        Ok(said) => {
+          said.iter().for_each(|line| println!("bmo-cache-siren: {line}"));
+          ExitCode::SUCCESS
+        }
+        Err(why) => unreached(&why),
+      }
     }
     Verb::Page => match reach.token() {
       Ok(token) => {

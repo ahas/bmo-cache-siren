@@ -327,6 +327,7 @@ answers it.
 | `page` | prints the live page's address with the token in its fragment |
 | `mcp` | runs the MCP server |
 | `openapi` | prints the OpenAPI document |
+| `account-settings --data-root <dir>` | fills `account_url`, `account_token_file` and `platform_data_root` where the config file lacks them or holds them empty, from `env/web.env` and `env/web.token` under the data root; every deployment runs it |
 | `restart` | restarts the daemon under launchd on macOS, systemd --user elsewhere |
 | `log [N]` | the last N lines of the daemon's log, 30 by default |
 

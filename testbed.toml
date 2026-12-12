@@ -65,6 +65,11 @@ if [ ! -s "$key" ]; then
 fi
 '''
 
+# The account service named in a config an earlier release left (docs/configuration.md, 「Command line」).
+[[deploy.step]]
+id = "account-settings"
+phase = "before-flip"
+command = "bin/bmo-cache-siren account-settings --config \"$HOME/.local/share/bmo-cache-siren/data/config.json\" --data-root \"${BMO_DATA_DIR:-$HOME/.local/share/bmo/data}\""
 
 # This service's standing line in every agent's brain, declared once the service is up (the brain's
 # docs/boundary-api.md, 「Declarations and holders」); a machine with no brain passes.
