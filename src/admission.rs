@@ -27,6 +27,19 @@ pub fn designed() -> Result<Vec<Designed>, String> {
   read_designed(RELATIONS)
 }
 
+/// The platform's data root, whose `env/identity` folder holds the units' keys: the one the config names, else
+/// `BMO_DATA_DIR`, else the deployment's own under the home.
+pub fn platform_data_root(configured: &str) -> PathBuf {
+  let root = configured.trim();
+  if !root.is_empty() {
+    PathBuf::from(root)
+  } else if let Some(root) = std::env::var_os("BMO_DATA_DIR").filter(|root| !root.is_empty()) {
+    PathBuf::from(root)
+  } else {
+    home().join(".local/share/bmo/data")
+  }
+}
+
 /// The account service the siren declares to and asks.
 #[derive(Clone)]
 pub struct Account {
@@ -59,15 +72,7 @@ impl Account {
     if token.trim().is_empty() {
       return Err(format!("the account service's token {file} is empty"));
     }
-    let root = config.platform_data_root.trim();
-    let data_root = if !root.is_empty() {
-      PathBuf::from(root)
-    } else if let Some(root) = std::env::var_os("BMO_DATA_DIR").filter(|root| !root.is_empty()) {
-      PathBuf::from(root)
-    } else {
-      home().join(".local/share/bmo/data")
-    };
-    Ok(Some(Self::new(address, token.trim(), data_root)))
+    Ok(Some(Self::new(address, token.trim(), platform_data_root(&config.platform_data_root))))
   }
 
   /// The siren's declaration made in the background: its key read from the platform's data root, the relations

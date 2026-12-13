@@ -44,7 +44,7 @@ object = "cache-siren/settings:*"
 why = "A harness widens or narrows the siren with the settings tool."
 
 # no relation: the siren reads the transcripts of the machine's own Claude Code sessions as files of the account that runs it, and plays its sound and speaks through the machine's own player and voice command.
-# no relation: the bmo-cache-siren verbs, the MCP server and the page verb read the token file of the data directory, a file only the account that runs the daemon reads; no call between two principals of the account service.
+# no relation: the bmo-cache-siren verbs and the page verb read the token file of the data directory, a file only the account that runs the daemon reads; no call between two principals of the account service. The MCP server a harness runs asks under agency's key, judged by the lines for `service:agency`, and once more under that token where the key is refused.
 # no relation: nobody calls POST /siren-tests under a key; it takes the siren's token alone until a unit is given editor on `cache-siren/siren:*`.
 # no relation: the daemon binds the loopback alone and the overlay app is the account's own process, so neither is a call between units.
 # no relation: the siren's standing line in every agent's brain is declared by the brain's holder verb at deploy, the brain's own.

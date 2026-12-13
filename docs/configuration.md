@@ -60,7 +60,7 @@ same file. Every other key changes only by editing the file and restarting.
 | `prune_every_s` | 21600 | start | seconds between prunes, at least 600; the first runs 30 seconds after start |
 | `account_url` | `""` | start | the account service's address, which the siren declares its relations to and asks whom a key belongs to (`docs/api.md`, Access); empty names none, so the token alone is taken |
 | `account_token_file` | `""` | start | the file holding the token the account service is asked with, required where `account_url` is set |
-| `platform_data_root` | `""` | start | the platform's data root, whose `env/identity/cache-siren.token` is the siren's key; empty reads `BMO_DATA_DIR`, else `~/.local/share/bmo/data` |
+| `platform_data_root` | `""` | start | the platform's data root, whose `env/identity/cache-siren.token` is the siren's key and whose `env/identity/agency.token` the MCP server asks under; empty reads `BMO_DATA_DIR`, else `~/.local/share/bmo/data` |
 
 ## Deployment notes
 

@@ -56,6 +56,9 @@ flowchart TD
   let in where its unit holds `viewer` (a read) or `editor` (any other method) on the object of the route's
   kind. A key the service does not know, or whose unit holds no such relation, is `403` `forbidden`; where the
   service does not answer, nothing is let in, `503` `not-ready`.
+- **The MCP server's key.** `bmo-cache-siren mcp`, run by a harness, asks under agency's key
+  (`env/identity/agency.token` of the platform's data root), and once more under the client's token where the
+  service refuses the key 401 or 403; with no key it asks under the token alone.
 - **Relations.** The siren's own design is `relations.toml` at the repository root, which the binary carries
   and declares to the account service under the siren's key as it starts (`env/identity/cache-siren.token` of
   the platform's data root), asking again until the service answers. The objects are `cache-siren/health:root`
@@ -345,7 +348,7 @@ Every verb takes `--address` (`CACHE_SIREN_ADDRESS`), `--config` (`CACHE_SIREN_C
 ## The harness plugin
 
 `bmo-cache-siren mcp` runs an MCP server on standard input and output, reaching the service at
-`--address` with the client's token. Its plugin is the `bmo-cache-siren` skill in
+`--address` under agency's key, else with the client's token (Access). Its plugin is the `bmo-cache-siren` skill in
 `skills/bmo-cache-siren/`. Each tool is one call of one route through the Rust client:
 
 | Tool | Route | Input |

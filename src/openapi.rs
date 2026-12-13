@@ -252,7 +252,8 @@ pub fn openapi() -> Value {
         "bearer": {
           "type": "http",
           "scheme": "bearer",
-          "description": "The content of the service's token file.",
+          "description": "The content of the service's token file, or a unit's key where an account service is \
+            named.",
         },
       },
     },

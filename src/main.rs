@@ -6,12 +6,13 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
+use bmo_chain::identity_key;
 use cache_siren::account_settings;
-use cache_siren::admission::{Account, Admission, designed};
+use cache_siren::admission::{Account, Admission, designed, platform_data_root};
 use cache_siren::cli;
 use cache_siren::client::SirenClient;
 use cache_siren::clocks;
-use cache_siren::config::{DEFAULT_PORT, port_in};
+use cache_siren::config::{DEFAULT_PORT, platform_data_root_in, port_in};
 use cache_siren::paths::default_data_dir;
 use cache_siren::siren::{Settings as SirenSettings, Siren, ensure_siren_wav};
 use cache_siren::token::{read_or_make_token, read_token};
@@ -95,6 +96,16 @@ impl Reach {
 
   fn client(&self) -> Result<SirenClient, String> {
     Ok(SirenClient::new(self.address(), self.token()?))
+  }
+
+  /// The MCP server's client: agency's key, whose harnesses run the server, with the token behind it where the
+  /// key is refused; the token alone where no key stands.
+  fn harness_client(&self) -> Result<SirenClient, String> {
+    let configured = self.config_read().map(|file| platform_data_root_in(&file)).unwrap_or_default();
+    match identity_key(&platform_data_root(&configured), "agency") {
+      Ok(key) => Ok(SirenClient::under_key(self.address(), key, self.token().ok())),
+      Err(_) => self.client(),
+    }
   }
 }
 
@@ -294,7 +305,7 @@ fn unreached(why: &str) -> ExitCode {
 }
 
 fn mcp_server(reach: &Reach) -> ExitCode {
-  let client = match reach.client() {
+  let client = match reach.harness_client() {
     Ok(client) => client,
     Err(why) => return unreached(&why),
   };

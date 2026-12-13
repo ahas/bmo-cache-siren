@@ -1,14 +1,14 @@
 //! The service's Rust client (docs/api.md, The client): one blocking call per route, in the wire types,
-//! sending the token on every call. The command's verbs and the MCP server call the service through it.
+//! sending its bearer on every call. The command's verbs and the MCP server call the service through it.
 //!
 //! Its calls wait on their answers, so a caller on an async runtime makes them where waiting holds up no
 //! other work.
 
 use std::fmt;
 
-use reqwest::Method;
 use reqwest::blocking::{Client, RequestBuilder};
 use reqwest::header::ACCEPT;
+use reqwest::{Method, StatusCode};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -48,11 +48,19 @@ impl fmt::Display for ClientFailure {
 impl std::error::Error for ClientFailure {}
 
 /// The client of one service: its address and its bearer token.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct SirenClient {
   address: String,
   token: String,
+  // Presented once more where the service refuses `token`, a unit's key.
+  old_token: Option<String>,
   http: Client,
+}
+
+impl fmt::Debug for SirenClient {
+  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    f.debug_struct("SirenClient").field("address", &self.address).finish_non_exhaustive()
+  }
 }
 
 impl SirenClient {
@@ -60,9 +68,23 @@ impl SirenClient {
     SirenClient {
       address: address.into().trim_end_matches('/').to_string(),
       token: token.into(),
+      old_token: None,
       // A call waits for its answer however long the daemon takes, a siren test that plays and speaks
       // included: the blocking client's own default bound is taken off.
       http: Client::builder().timeout(None).build().expect("a plain HTTP client builds"),
+    }
+  }
+
+  /// The client of the service at `address` asking under `key`, a unit's own, and once more under `old_token`
+  /// where the service refuses the key 401 or 403 and one is given.
+  pub fn under_key(
+    address: impl Into<String>,
+    key: impl Into<String>,
+    old_token: Option<String>,
+  ) -> SirenClient {
+    SirenClient {
+      old_token,
+      ..SirenClient::new(address, key)
     }
   }
 
@@ -74,12 +96,22 @@ impl SirenClient {
     self
       .http
       .request(method, format!("{}{path}", self.address))
-      .bearer_auth(&self.token)
       .header(ACCEPT, "application/json")
   }
 
-  fn answer<T: DeserializeOwned>(request: RequestBuilder) -> Result<T, ClientFailure> {
-    let response = request.send().map_err(|why| ClientFailure::Unreached(why.to_string()))?;
+  fn answer<T: DeserializeOwned>(&self, request: RequestBuilder) -> Result<T, ClientFailure> {
+    let send =
+      |request: RequestBuilder| request.send().map_err(|why| ClientFailure::Unreached(why.to_string()));
+    let again = self
+      .old_token
+      .as_ref()
+      .and_then(|old| request.try_clone().map(|request| request.bearer_auth(old)));
+    let mut response = send(request.bearer_auth(&self.token))?;
+    if let Some(again) = again
+      && matches!(response.status(), StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN)
+    {
+      response = send(again)?;
+    }
     let status = response.status();
     let text = response.text().map_err(|why| ClientFailure::Unreached(why.to_string()))?;
     if !status.is_success() {
@@ -93,7 +125,7 @@ impl SirenClient {
   }
 
   fn get<T: DeserializeOwned>(&self, path: &str, query: &impl Serialize) -> Result<T, ClientFailure> {
-    Self::answer(self.request(Method::GET, path).query(query))
+    self.answer(self.request(Method::GET, path).query(query))
   }
 
   /// `GET /health`.
@@ -108,7 +140,7 @@ impl SirenClient {
 
   /// `POST /events`: the usage of one model request; the event it was recorded as.
   pub fn create_usage(&self, usage: &NewUsage) -> Result<Event, ClientFailure> {
-    Self::answer(self.request(Method::POST, "/events").json(usage))
+    self.answer(self.request(Method::POST, "/events").json(usage))
   }
 
   /// `GET /stats`.
@@ -123,11 +155,11 @@ impl SirenClient {
 
   /// `PATCH /settings`.
   pub fn change_settings(&self, patch: &SettingsPatch) -> Result<Settings, ClientFailure> {
-    Self::answer(self.request(Method::PATCH, "/settings").json(patch))
+    self.answer(self.request(Method::PATCH, "/settings").json(patch))
   }
 
   /// `POST /siren-tests`.
   pub fn create_siren_test(&self) -> Result<SirenTest, ClientFailure> {
-    Self::answer(self.request(Method::POST, "/siren-tests"))
+    self.answer(self.request(Method::POST, "/siren-tests"))
   }
 }

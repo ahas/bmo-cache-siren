@@ -3,11 +3,13 @@
 //! starts.
 
 use crate::siren_server;
+use crate::siren_server::account::Account as StandIn;
 
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+use cache_siren::admission::{Account, Admission, designed};
 use cache_siren::client::ClientFailure;
 use cache_siren::mcp::{generator, tools};
 use cache_siren::openapi::{openapi, openapi_json};
@@ -125,11 +127,22 @@ impl Drop for Running {
   }
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn the_binary_serves_the_tools_over_mcp() {
-  let siren = SirenServer::start(None).await;
+/// What the binary's MCP server answers to each of `asks`, the requests among them `answered` in number, when
+/// started with `args` over a data directory and a platform data root of its own, the latter holding `key` as
+/// agency's where one is given.
+async fn over_mcp(args: &[&str], key: Option<&str>, asks: Vec<Value>, answered: usize) -> Vec<Value> {
+  let root = tempfile::tempdir().unwrap();
+  if let Some(key) = key {
+    std::fs::create_dir_all(root.path().join("env/identity")).unwrap();
+    std::fs::write(root.path().join("env/identity/agency.token"), format!("{key}\n")).unwrap();
+  }
   let child = Command::new(env!("CARGO_BIN_EXE_bmo-cache-siren"))
-    .args(["mcp", "--address", &siren.url(""), "--token", TOKEN])
+    .arg("mcp")
+    .args(args)
+    .arg("--data-dir")
+    .arg(root.path())
+    .env("BMO_DATA_DIR", root.path())
+    .env_remove("CACHE_SIREN_CONFIG")
     .stdin(Stdio::piped())
     .stdout(Stdio::piped())
     .stderr(Stdio::null())
@@ -139,13 +152,6 @@ async fn the_binary_serves_the_tools_over_mcp() {
   let mut input = running.0.stdin.take().unwrap();
   let output = running.0.stdout.take().unwrap();
   let talk = tokio::task::spawn_blocking(move || {
-    let asks = [
-      json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-        "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "tester", "version": "1"}}}),
-      json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
-      json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
-      json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "cache_settings", "arguments": {}}}),
-    ];
     for ask in asks {
       writeln!(input, "{ask}").unwrap();
     }
@@ -154,8 +160,8 @@ async fn the_binary_serves_the_tools_over_mcp() {
     for line in BufReader::new(output).lines() {
       let answer: Value = serde_json::from_str(&line.unwrap()).unwrap();
       answers.push(answer);
-      // Requests are answered as each finishes, so the three answers may come in any order.
-      if answers.iter().filter(|answer| answer["id"].is_i64()).count() == 3 {
+      // Requests are answered as each finishes, so the answers may come in any order.
+      if answers.iter().filter(|answer| answer["id"].is_i64()).count() == answered {
         break;
       }
     }
@@ -166,13 +172,36 @@ async fn the_binary_serves_the_tools_over_mcp() {
     .await
     .expect("the server answers")
     .unwrap();
-  let by_id = |id: i64| {
-    let found = answers.iter().find(|answer| answer["id"] == json!(id));
-    found.unwrap_or_else(|| panic!("no answer {id} among {answers:?}"))
-  };
+  let ended = running.0.wait().unwrap();
+  assert!(ended.success(), "closing its input ends the server: {ended}");
+  answers
+}
 
-  assert_eq!(by_id(1)["result"]["serverInfo"]["version"], json!(cache_siren::VERSION));
-  let listed: Vec<&Value> = by_id(2)["result"]["tools"]
+/// The opening of a session, and one call of `cache_settings` under the id given.
+fn opening_and_settings(id: i64) -> [Value; 3] {
+  [
+    json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+      "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "tester", "version": "1"}}}),
+    json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    json!({"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": {"name": "cache_settings", "arguments": {}}}),
+  ]
+}
+
+fn by_id(answers: &[Value], id: i64) -> &Value {
+  let found = answers.iter().find(|answer| answer["id"] == json!(id));
+  found.unwrap_or_else(|| panic!("no answer {id} among {answers:?}"))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_binary_serves_the_tools_over_mcp() {
+  let siren = SirenServer::start(None).await;
+  let [opening, ready, settings] = opening_and_settings(3);
+  let listing = json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"});
+  let asks = vec![opening, ready, listing, settings];
+  let answers = over_mcp(&["--address", &siren.url(""), "--token", TOKEN], None, asks, 3).await;
+
+  assert_eq!(by_id(&answers, 1)["result"]["serverInfo"]["version"], json!(cache_siren::VERSION));
+  let listed: Vec<&Value> = by_id(&answers, 2)["result"]["tools"]
     .as_array()
     .unwrap()
     .iter()
@@ -180,9 +209,44 @@ async fn the_binary_serves_the_tools_over_mcp() {
     .collect();
   assert_eq!(listed, TOOLS.map(|(name, _, _)| json!(name)).iter().collect::<Vec<_>>());
   assert_eq!(
-    by_id(3)["result"]["structuredContent"],
+    by_id(&answers, 3)["result"]["structuredContent"],
     json!({"armed": true, "ttlMs": 3_600_000, "threshold": 100_000})
   );
-  let ended = running.0.wait().unwrap();
-  assert!(ended.success(), "closing its input ends the server: {ended}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_mcp_server_asks_under_agencys_key_and_once_more_under_the_token_where_it_is_refused() {
+  let account = StandIn::stand(&[("key-agency", "agency")]).await;
+  let root = tempfile::tempdir().unwrap();
+  std::fs::create_dir_all(root.path().join("env/identity")).unwrap();
+  std::fs::write(root.path().join("env/identity/cache-siren.token"), "key-siren\n").unwrap();
+  let keyed = Account::new(&account.address, "account-token", root.path().to_path_buf());
+  keyed.declare_in_background(|_| {});
+  account.declaration().await;
+  let siren = SirenServer::start_admitting(None, Admission::new(Some(keyed), designed().unwrap())).await;
+  let address = siren.url("");
+
+  // The key taken, then the key refused with the token behind it.
+  for key in ["key-agency", "key-unknown"] {
+    let args = ["--address", &address, "--token", TOKEN];
+    let answers = over_mcp(&args, Some(key), opening_and_settings(2).to_vec(), 2).await;
+    assert_eq!(
+      by_id(&answers, 2)["result"]["structuredContent"]["armed"],
+      json!(true),
+      "{key}: {answers:?}"
+    );
+  }
+
+  let asked: Vec<(Value, Value)> = account
+    .checks()
+    .into_iter()
+    .map(|check| (check["key"].clone(), check["object"].clone()))
+    .collect();
+  assert_eq!(
+    asked,
+    [
+      (json!("key-agency"), json!("cache-siren/settings:all")),
+      (json!("key-unknown"), json!("cache-siren/settings:all")),
+    ]
+  );
 }

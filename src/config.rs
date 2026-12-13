@@ -85,6 +85,16 @@ pub fn port_in(path: &Path) -> Option<u16> {
   Some(over_defaults(&defaults, &text).map_or(DEFAULT_PORT, |config| config.port))
 }
 
+/// The platform's data root the config file at `path` names, without writing it; empty where it names none or
+/// does not read.
+pub fn platform_data_root_in(path: &Path) -> String {
+  let defaults = Config::defaults(Path::new("."));
+  fs::read_to_string(path)
+    .ok()
+    .and_then(|text| over_defaults(&defaults, &text).ok())
+    .map_or_else(String::new, |config| config.platform_data_root)
+}
+
 impl Config {
   /// The defaults for a daemon whose data directory is `data_dir`, where the siren file is looked for.
   pub fn defaults(data_dir: &Path) -> Config {

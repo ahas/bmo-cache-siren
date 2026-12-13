@@ -20,7 +20,8 @@ bmo-cache-siren mcp
 ```
 
 It reaches the service at the port the daemon's config file names (`--config`, else `config.json` in the data
-directory or the install root; 9022 where none stands) with the token in the service's token file. `--address`
+directory or the install root; 9022 where none stands) under agency's key where the data root holds one, and
+with the token in the service's token file where it holds none or the key is refused. `--address`
 (`CACHE_SIREN_ADDRESS`) names another service, `--token` (`CACHE_SIREN_TOKEN`) gives the token itself, and
 `--token-file` or `--data-dir` say where the file is.
 
@@ -53,5 +54,5 @@ directory or the install root; 9022 where none stands) with the token in the ser
 
 A refused call comes back as a tool error whose text is the service's `status`, `code` and `error`:
 `bad-request` for an argument of the wrong shape, `conflict` for a threshold the settings do not allow,
-`gone` for an `after` from before the window (read again without `after`), and `unauthorized` where the
-token is not the service's.
+`gone` for an `after` from before the window (read again without `after`), and `unauthorized` or `forbidden`
+where neither the key nor the token is taken.
