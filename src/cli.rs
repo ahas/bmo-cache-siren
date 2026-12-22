@@ -8,8 +8,8 @@ use chrono::{Local, TimeZone};
 use serde::Serialize;
 
 use crate::client::{ClientFailure, SirenClient};
-use crate::event::thousands;
 use crate::models::model_label;
+use crate::text::{first_chars, thousands};
 use crate::wire::{Event, EventPage, Happening, Health, Settings, Stats};
 
 /// The `status` line, from the health, the settings and the stats.
@@ -37,24 +37,20 @@ fn clock(at: i64) -> String {
     .map_or_else(|| at.to_string(), |at| at.format("%H:%M:%S").to_string())
 }
 
-fn first(text: &str, chars: usize) -> String {
-  text.chars().take(chars).collect()
-}
-
 /// One event as a `tail` line.
 pub fn event_line(event: &Event) -> String {
   match &event.happening {
     Happening::Usage(usage) => format!(
       "{:8} {:12} {:8} {:9} {:7} +{:>8} read={:>9} {:14} {}",
       clock(usage.at),
-      first(&usage.project_name, 12),
-      first(&usage.session_id, 8),
+      first_chars(&usage.project_name, 12),
+      first_chars(&usage.session_id, 8),
       usage.model_label,
       usage.kind.as_str(),
       thousands(usage.new_token_count),
       thousands(usage.cached_token_count),
-      first(&usage.note, 14),
-      first(&usage.request_label, 60)
+      first_chars(&usage.note, 14),
+      first_chars(&usage.request_label, 60)
     ),
     Happening::Siren(siren) => format!(
       "{:8} SIREN {} {} +{} {}{}",
@@ -65,13 +61,7 @@ pub fn event_line(event: &Event) -> String {
       siren.note,
       if siren.audible { "" } else { " (quiet)" }
     ),
-    Happening::Settings(settings) => format!(
-      "{:8} settings {} · ttl {} ms · threshold {}",
-      clock(event.at),
-      if settings.armed { "armed" } else { "quiet" },
-      settings.ttl_ms,
-      thousands(settings.threshold)
-    ),
+    Happening::Settings(settings) => format!("{:8} settings {}", clock(event.at), settings_line(settings)),
   }
 }
 
@@ -87,9 +77,9 @@ pub fn stats_lines(stats: &Stats) -> Vec<String> {
     let share = session.cached_share.map_or("-".to_string(), |share| format!("{:.0}%", share * 100.0));
     lines.push(format!(
       "{:8} {:12} {:12} req {:>4} new {:>11} cached {:>11} ({share}) cold {}",
-      first(&session.session_id, 8),
-      first(&session.project_name, 12),
-      first(model_label(session.model_name.as_deref()), 12),
+      first_chars(&session.session_id, 8),
+      first_chars(&session.project_name, 12),
+      first_chars(model_label(session.model_name.as_deref()), 12),
       session.request_count,
       thousands(session.new_token_count),
       thousands(session.cached_token_count),

@@ -3,7 +3,7 @@
 
 use crate::attribution::Kind;
 use crate::config::Config;
-use crate::event::Level;
+use crate::level::level_for;
 use crate::models::{Backend, Billing, billing_for, model_name};
 use crate::wire::{NewUsage, Usage};
 
@@ -45,20 +45,16 @@ pub fn posted_usage(body: NewUsage, previous: Previous, config: &Config) -> Resu
   let out = body.output_token_count.unwrap_or(0);
 
   let past_yellow = new >= config.yellow_new_tokens;
-  let red_or_yellow = if new >= config.red_new_tokens { Level::Red } else { Level::Yellow };
-  let (kind, note, level) = if read > 0 && past_yellow {
-    (Kind::Growth, "", red_or_yellow)
+  let (kind, note) = if read > 0 && past_yellow {
+    (Kind::Growth, "")
   } else if read > 0 {
-    (Kind::Warm, "", Level::Info)
+    (Kind::Warm, "")
   } else if previous.seen && past_yellow {
-    (Kind::Cold, "unknown", red_or_yellow)
+    (Kind::Cold, "unknown")
+  } else if previous.seen {
+    (Kind::Request, "")
   } else {
-    let level = if past_yellow { Level::Yellow } else { Level::Info };
-    if previous.seen {
-      (Kind::Request, "", level)
-    } else {
-      (Kind::Start, "session_start", level)
-    }
+    (Kind::Start, "session_start")
   };
 
   let named = match harness.as_str() {
@@ -74,7 +70,7 @@ pub fn posted_usage(body: NewUsage, previous: Previous, config: &Config) -> Resu
     harness_name: harness,
     backend,
     kind,
-    level,
+    level: level_for(kind, new, backend, config),
     note: note.into(),
     new_token_count: new,
     input_token_count: input,

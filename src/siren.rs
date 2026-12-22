@@ -15,9 +15,9 @@ use crate::clock::now_epoch;
 use crate::config::Config;
 use crate::data_dir::DataDir;
 use crate::engine::{Alert, AlertHook};
-use crate::event::thousands;
 use crate::log::Log;
 use crate::paths::expand_tilde;
+use crate::text::thousands;
 
 /// The players looked for on the `PATH` of a host other than macOS, in this order.
 const PLAYERS: [&str; 3] = ["pw-play", "paplay", "aplay"];

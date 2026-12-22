@@ -3,7 +3,7 @@
 //! (docs/api.md, Settings).
 
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Number, Value, json};
 
 use crate::attribution::{Cause, Request, attribute};
+use crate::files::replace_file;
 use crate::log::Log;
 use crate::wire::{Settings, SettingsPatch};
 
@@ -69,26 +70,14 @@ fn whole<S: Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
 /// The port the daemon listens on where its config file names none.
 pub const DEFAULT_PORT: u16 = 9022;
 
-/// The port the daemon reads from the config file at `path`, without writing it: the file's `port` over the
-/// defaults, the default port where the file does not read as a config, and none where no file stands.
-pub fn port_in(path: &Path) -> Option<u16> {
-  let text = match fs::read_to_string(path) {
-    Ok(text) => text,
-    Err(why) if why.kind() == io::ErrorKind::NotFound => return None,
-    Err(_) => return Some(DEFAULT_PORT),
-  };
-  let defaults = Config::defaults(Path::new("."));
-  Some(over_defaults(&defaults, &text).map_or(DEFAULT_PORT, |config| config.port))
-}
-
-/// The platform's data root the config file at `path` names, without writing it; empty where it names none or
-/// does not read.
-pub fn platform_data_root_in(path: &Path) -> String {
+/// The config the file at `path` holds over the defaults, without writing it; the defaults where no file
+/// stands or it does not read as a config.
+pub fn peek_config(path: &Path) -> Config {
   let defaults = Config::defaults(Path::new("."));
   fs::read_to_string(path)
     .ok()
     .and_then(|text| over_defaults(&defaults, &text).ok())
-    .map_or_else(String::new, |config| config.platform_data_root)
+    .unwrap_or(defaults)
 }
 
 impl Config {
@@ -252,21 +241,12 @@ pub fn persist_config(path: &Path, updates: &Map<String, Value>) -> io::Result<(
   write_json(&target, &Value::Object(current))
 }
 
-/// Write `value` as indented JSON with a closing newline, through a temporary file beside `path` that
-/// replaces it whole; the replaced file's permissions are kept.
+/// Write `value` as indented JSON with a closing newline, replacing the file whole; the replaced file's
+/// permissions are kept.
 fn write_json(path: &Path, value: &Value) -> io::Result<()> {
-  let dir = match path.parent() {
-    Some(dir) if !dir.as_os_str().is_empty() => dir,
-    _ => Path::new("."),
-  };
-  let mut temporary = tempfile::Builder::new().prefix(".config-").suffix(".tmp").tempfile_in(dir)?;
-  serde_json::to_writer_pretty(&mut temporary, value).map_err(io::Error::other)?;
-  temporary.write_all(b"\n")?;
-  if let Ok(meta) = fs::metadata(path) {
-    fs::set_permissions(temporary.path(), meta.permissions())?;
-  }
-  temporary.persist(path).map_err(|failed| failed.error)?;
-  Ok(())
+  let mut text = serde_json::to_vec_pretty(value).map_err(io::Error::other)?;
+  text.push(b'\n');
+  replace_file(path, &text, fs::metadata(path).ok().map(|meta| meta.permissions()))
 }
 
 /// The file a path finally names: the path resolved whole, or, where its target does not exist yet,

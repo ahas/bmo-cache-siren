@@ -25,13 +25,14 @@ service, which it declares its relations to and asks whom a key belongs to.
     contract, every other verb asks the running daemon through the client.
   - `wire.rs`: every body the API takes and answers; `openapi.rs` writes `docs/openapi.json` from them.
   - `engine.rs`: tailing, the event window, the event log, the burst window, the settings and the stats;
-    `transcript.rs` reads one transcript line, `posted.rs` one posted usage, `event.rs` the level.
+    `transcript.rs` reads one transcript line, `posted.rs` one posted usage, `level.rs` the level.
   - `attribution.rs` and `config.rs`: the kinds, the cause ladder, the configuration and the settings'
     keys.
   - `server.rs`: the HTTP routes, the stream and the token; `admission.rs`: the relations (`relations.toml`) it
-    declares and the keys it admits; `token.rs`: the token file; `clocks.rs`:
+    declares and the keys it admits; `token.rs`: the token file; `background.rs`:
     the scan, prune and alive clocks; `siren.rs`: the cooldown, the player and the voice.
   - `client.rs`: the Rust client; `mcp.rs`: the MCP server's tools over it; `cli.rs`: the verbs' lines.
+  - `files.rs`: the atomic file replace; `text.rs`: the text helpers.
 - `skills/bmo-cache-siren/`: the harness plugin's skill.
 - `web/`: the live page and the demo page the daemon serves.
 - `macos/`: the Swift overlay app and its build script.

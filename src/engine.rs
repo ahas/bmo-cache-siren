@@ -16,16 +16,18 @@ use serde_json::{Map, Value, json};
 use tokio::sync::watch;
 
 use crate::attribution::Kind;
-use crate::burst::{BurstPart, Recent, burst_summary};
+use crate::burst::{Recent, burst_summary};
 use crate::clock::now_millis;
 use crate::config::Config;
 use crate::data_dir::DataDir;
-use crate::event::{Level, thousands};
+use crate::files::replace_file;
+use crate::level::Level;
 use crate::log::{Log, LogLevel};
 use crate::models::Backend;
 use crate::posted::{Previous, posted_usage};
 use crate::projects::{proj_dirs, project_of};
 use crate::session::Session;
+use crate::text::{first_chars, thousands};
 use crate::transcript::{Origin, read_line};
 use crate::wire::{
   Event, EventPage, EventQuery, Happening, NewUsage, SessionStats, Settings, SettingsPatch, Siren,
@@ -48,7 +50,7 @@ pub struct Alert {
   pub requests: u64,
   pub note: String,
   /// A burst's projects, largest first.
-  pub parts: Vec<BurstPart>,
+  pub parts: Vec<SirenPart>,
   /// Sound it whatever the cooldown.
   pub force: bool,
   /// The readable name of the model of a request that has no rate; none for a priced request and for
@@ -207,7 +209,9 @@ impl Engine {
   /// Keep the transcript offsets, by an atomic replace.
   pub fn save(&self) {
     let offsets = self.state().offsets.clone();
-    if let Err(why) = replace_file(&self.data.state(), json!({"offsets": offsets}).to_string().as_bytes()) {
+    if let Err(why) =
+      replace_file(&self.data.state(), json!({"offsets": offsets}).to_string().as_bytes(), None)
+    {
       self.log.error("state save failed", json!({"err": why.to_string()}));
     }
   }
@@ -413,7 +417,8 @@ impl Engine {
         let burst = burst_summary(&state.recent);
         if burst.new >= state.config.burst_red_tokens && now - state.last_burst_ms > window_ms {
           state.last_burst_ms = now;
-          let owners: Vec<&str> = burst.parts.iter().take(4).map(|part| part.project.as_str()).collect();
+          let owners: Vec<&str> =
+            burst.parts.iter().take(4).map(|part| part.project_name.as_str()).collect();
           alerts.push(Alert {
             kind: Kind::Burst,
             project: owners.join(","),
@@ -732,16 +737,7 @@ fn siren_of(alert: &Alert, at: i64, audible: bool) -> Siren {
     cached_token_count: alert.read,
     request_count: alert.requests,
     note: alert.note.clone(),
-    parts: alert
-      .parts
-      .iter()
-      .map(|part| SirenPart {
-        project_name: part.project.clone(),
-        new_token_count: part.new,
-        cached_token_count: part.read,
-        request_count: part.req,
-      })
-      .collect(),
+    parts: alert.parts.clone(),
     audible,
   }
 }
@@ -772,7 +768,7 @@ fn summary_line(usage: &Usage) -> (LogLevel, String, Value) {
     "{} {}/{} {} +{} read={} {} «{}»",
     usage.kind.as_str().to_uppercase(),
     usage.project_name,
-    usage.session_id.chars().take(8).collect::<String>(),
+    first_chars(&usage.session_id, 8),
     usage.model_label,
     thousands(usage.new_token_count),
     thousands(usage.cached_token_count),
@@ -826,17 +822,6 @@ fn read_from(path: &Path, offset: u64) -> io::Result<Vec<u8>> {
   Ok(data)
 }
 
-/// Replace a file whole with `contents`, through a temporary file beside it.
-fn replace_file(path: &Path, contents: &[u8]) -> io::Result<()> {
-  let dir = path
-    .parent()
-    .ok_or_else(|| io::Error::other(format!("{} has no folder to write in", path.display())))?;
-  let mut temporary = tempfile::NamedTempFile::new_in(dir)?;
-  temporary.write_all(contents)?;
-  temporary.persist(path).map_err(|failed| failed.error)?;
-  Ok(())
-}
-
 /// Keep the event-log lines recorded at or after `horizon`. Rewritten only when something goes; the
 /// number removed and kept. A line that is no event is an error naming the file and the line, and
 /// nothing is rewritten.
@@ -861,7 +846,8 @@ fn prune_file(path: &Path, horizon: i64) -> Result<(usize, usize), String> {
     }
   }
   if removed > 0 {
-    replace_file(path, &kept).map_err(|why| format!("{} cannot be rewritten: {why}", path.display()))?;
+    replace_file(path, &kept, None)
+      .map_err(|why| format!("{} cannot be rewritten: {why}", path.display()))?;
   }
   Ok((removed, kept_count))
 }

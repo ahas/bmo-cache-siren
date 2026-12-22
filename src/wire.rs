@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::attribution::Kind;
-use crate::event::Level;
+use crate::level::Level;
 use crate::models::Backend;
 
 /// Every failure: a non-2xx status with exactly these two keys.

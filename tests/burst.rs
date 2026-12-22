@@ -1,6 +1,7 @@
 //! A burst line carries the real sums of its window and lists its owners largest first.
 
-use cache_siren::{Burst, BurstPart, Recent, burst_summary};
+use cache_siren::wire::SirenPart;
+use cache_siren::{Burst, Recent, burst_summary};
 
 fn recent(at: f64, new: u64, project: &str, read: u64) -> Recent {
   Recent {
@@ -23,15 +24,15 @@ fn sums_new_and_read_and_orders_owners_by_new() {
   assert_eq!(burst.new, 506010);
   assert_eq!(burst.read, 16975000);
   assert_eq!(burst.req, 4);
-  let owners: Vec<&str> = burst.parts.iter().map(|part| part.project.as_str()).collect();
+  let owners: Vec<&str> = burst.parts.iter().map(|part| part.project_name.as_str()).collect();
   assert_eq!(owners, ["-home-user--local-share-agents-search", "-home-user-repos-app", "?"]);
   assert_eq!(
     burst.parts[0],
-    BurstPart {
-      project: "-home-user--local-share-agents-search".into(),
-      new: 502000,
-      read: 16400000,
-      req: 2
+    SirenPart {
+      project_name: "-home-user--local-share-agents-search".into(),
+      new_token_count: 502000,
+      cached_token_count: 16400000,
+      request_count: 2
     }
   );
 }

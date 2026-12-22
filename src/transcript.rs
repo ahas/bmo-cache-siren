@@ -9,9 +9,10 @@ use std::collections::BTreeMap;
 
 use crate::clock::{epoch_of, millis_of, now_local, ts_local};
 use crate::config::Config;
-use crate::event::{first_chars, level_for, squeeze, strip_tags};
+use crate::level::level_for;
 use crate::models::{Backend, Billing, billing_for, model_label};
 use crate::session::Session;
+use crate::text::{first_chars, squeeze, strip_tags};
 use crate::wire::Usage;
 
 /// Past this many remembered tool names, the oldest half is let go.

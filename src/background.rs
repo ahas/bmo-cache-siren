@@ -1,4 +1,4 @@
-//! The daemon's own clocks: the transcript scan, the event-log prune and the alive line.
+//! The daemon's background work on its own clocks: the transcript scan, the event-log prune and the alive line.
 
 use std::sync::Arc;
 use std::thread;
