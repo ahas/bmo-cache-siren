@@ -17,7 +17,7 @@ pub enum Level {
   Red,
 }
 
-/// A transcript Usage's level: red for a cold or growth request at or past the red line and for a
+/// A Usage's level: red for a cold or growth request at or past the red line and for a
 /// refusal; yellow for a cold, growth or start request at or past the yellow line and for a limit, an
 /// error or a compact; info otherwise. A local backend bills nothing, so it never sounds: its red is
 /// yellow.
