@@ -24,8 +24,10 @@ service, which it declares its relations to and asks whom a key belongs to.
   - `main.rs`: the binary: `serve` runs the daemon, `mcp` the MCP server, `openapi` prints the
     contract, every other verb asks the running daemon through the client.
   - `wire.rs`: every body the API takes and answers; `openapi.rs` writes `docs/openapi.json` from them.
-  - `engine.rs`: tailing, the event window, the event log, the burst window, the settings and the stats;
-    `transcript.rs` reads one transcript line, `posted.rs` one posted usage, `level.rs` the level.
+  - `engine.rs`: the state, the recording, the alerts, the burst window and the settings; in `engine/`,
+    `scan.rs` tails the transcripts, `event_log.rs` keeps the event log and `reading.rs` answers pages,
+    streams and stats.
+  - `transcript.rs` reads one transcript line, `posted.rs` one posted usage, `level.rs` the level.
   - `attribution.rs` and `config.rs`: the kinds, the cause ladder, the configuration and the settings'
     keys.
   - `server.rs`: the HTTP routes, the stream and the token; `admission.rs`: the relations (`relations.toml`) it

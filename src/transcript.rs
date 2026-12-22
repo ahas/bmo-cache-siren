@@ -179,35 +179,7 @@ fn read_assistant(
     config,
   };
   if api_error || model == Some("<synthetic>") {
-    let text = match content {
-      Some(Value::Array(parts)) => parts
-        .iter()
-        .filter_map(Value::as_object)
-        .filter(|part| part.get("type").and_then(Value::as_str) == Some("text"))
-        .map(|part| part.get("text").and_then(Value::as_str).unwrap_or(""))
-        .collect::<Vec<_>>()
-        .join(" "),
-      Some(Value::String(text)) => text.clone(),
-      _ => String::new(),
-    };
-    // Only the API-error mark the CLI adds says failure. A synthetic line without it is a notice the
-    // CLI leaves from a turn with no answer to give, a compact say, so it raises no alert. A limit is a
-    // wall, not a failure: the CLI words its session, weekly and monthly-spend limits in the one shape
-    // "hit your ... limit", so the shape is matched; an older CLI's usage limit stands in its place.
-    let kind = if api_error {
-      let low = text.to_lowercase();
-      let limit = low.contains("session limit")
-        || low.contains("usage limit")
-        || (low.contains("hit your") && low.contains("limit"));
-      if limit { Kind::Quota } else { Kind::Error }
-    } else {
-      Kind::Notice
-    };
-    let key = format!("err\u{0}{}\u{0}{}", text_of(line.get("timestamp")), first_chars(&text, 40));
-    if !session.remember(&key) {
-      return None;
-    }
-    return Some(mark.event(kind, model, first_chars(&text, NOTE_CHARS), session));
+    return read_synthetic(&mark, content, model, api_error, session);
   }
 
   let usage = object(message.get("usage")).filter(|usage| !usage.is_empty())?;
@@ -267,6 +239,45 @@ fn read_assistant(
   session.last_ctx = new + read;
   session.flags = Default::default();
   Some(event)
+}
+
+/// A synthetic or API-error line, once per time and text: a notice, a limit or an error.
+fn read_synthetic(
+  mark: &Mark,
+  content: Option<&Value>,
+  model: Option<&str>,
+  api_error: bool,
+  session: &mut Session,
+) -> Option<Usage> {
+  let text = match content {
+    Some(Value::Array(parts)) => parts
+      .iter()
+      .filter_map(Value::as_object)
+      .filter(|part| part.get("type").and_then(Value::as_str) == Some("text"))
+      .map(|part| part.get("text").and_then(Value::as_str).unwrap_or(""))
+      .collect::<Vec<_>>()
+      .join(" "),
+    Some(Value::String(text)) => text.clone(),
+    _ => String::new(),
+  };
+  // Only the API-error mark the CLI adds says failure. A synthetic line without it is a notice the
+  // CLI leaves from a turn with no answer to give, a compact say, so it raises no alert. A limit is a
+  // wall, not a failure: the CLI words its session, weekly and monthly-spend limits in the one shape
+  // "hit your ... limit", so the shape is matched; an older CLI's usage limit stands in its place.
+  let kind = if api_error {
+    let low = text.to_lowercase();
+    let limit = low.contains("session limit")
+      || low.contains("usage limit")
+      || (low.contains("hit your") && low.contains("limit"));
+    if limit { Kind::Quota } else { Kind::Error }
+  } else {
+    Kind::Notice
+  };
+  let key = format!("err\u{0}{}\u{0}{}", text_of(mark.line.get("timestamp")), first_chars(&text, 40));
+  if !session.remember(&key) {
+    return None;
+  }
+  Some(mark.event(kind, model, first_chars(&text, NOTE_CHARS), session))
 }
 
 /// Remember the names of the tools an assistant line calls, and mark a tool search.

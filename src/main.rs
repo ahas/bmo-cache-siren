@@ -16,7 +16,7 @@ use cache_siren::config::{DEFAULT_PORT, peek_config};
 use cache_siren::paths::default_data_dir;
 use cache_siren::siren::{Settings as SirenSettings, Siren, ensure_siren_wav};
 use cache_siren::token::{read_or_make_token, read_token};
-use cache_siren::wire::{EventQuery, SettingsPatch, StatsQuery};
+use cache_siren::wire::{EventQuery, Settings, SettingsPatch, StatsQuery};
 use cache_siren::{App, Config, DataDir, Engine, Log, load_config, mcp, openapi, router};
 use clap::{Args, Parser, Subcommand};
 use serde_json::json;
@@ -201,13 +201,6 @@ fn main() -> ExitCode {
   let cli = Cli::parse();
   let reach = cli.reach;
   let verb = cli.command.unwrap_or(Verb::Status { json: false });
-  let client = || reach.client();
-  let settings_patch = |patch: SettingsPatch, json: bool| match client() {
-    Ok(client) => {
-      cli::print(client.change_settings(&patch), json, |settings| vec![cli::settings_line(settings)])
-    }
-    Err(why) => unreached(&why),
-  };
   match verb {
     Verb::Serve(serve) => run(serve, &reach),
     Verb::Mcp => mcp_server(&reach),
@@ -234,70 +227,73 @@ fn main() -> ExitCode {
     },
     Verb::Restart => cli::restart(),
     Verb::Log { lines } => cli::log_tail(&reach.data().log(), lines),
+    Verb::Status { json } => asking(&reach, |client| cli::status(&client, json)),
+    Verb::Tail { events, json } => asking(&reach, |client| {
+      let query = EventQuery {
+        limit: Some(events),
+        ..EventQuery::default()
+      };
+      cli::print(client.events(&query), json, cli::tail_lines)
+    }),
+    Verb::Stats {
+      since,
+      session,
+      json,
+    } => asking(&reach, |client| {
+      let query = StatsQuery {
+        since,
+        session_id: session,
+      };
+      cli::print(client.stats(&query), json, cli::stats_lines)
+    }),
     Verb::Settings {
       armed,
       ttl_ms,
       threshold,
       json,
-    } if armed.is_some() || ttl_ms.is_some() || threshold.is_some() => settings_patch(
-      SettingsPatch {
+    } if armed.is_some() || ttl_ms.is_some() || threshold.is_some() => {
+      let patch = SettingsPatch {
         armed,
         ttl_ms,
         threshold,
-      },
-      json,
-    ),
-    Verb::Mute { json } => settings_patch(
-      SettingsPatch {
-        armed: Some(false),
-        ..SettingsPatch::default()
-      },
-      json,
-    ),
-    Verb::Unmute { json } => settings_patch(
-      SettingsPatch {
-        armed: Some(true),
-        ..SettingsPatch::default()
-      },
-      json,
-    ),
-    verb => {
-      let client = match client() {
-        Ok(client) => client,
-        Err(why) => return unreached(&why),
       };
-      match verb {
-        Verb::Status { json } => cli::status(&client, json),
-        Verb::Tail { events, json } => cli::print(
-          client.events(&EventQuery {
-            limit: Some(events),
-            ..EventQuery::default()
-          }),
-          json,
-          cli::tail_lines,
-        ),
-        Verb::Stats {
-          since,
-          session,
-          json,
-        } => cli::print(
-          client.stats(&StatsQuery {
-            since,
-            session_id: session,
-          }),
-          json,
-          cli::stats_lines,
-        ),
-        Verb::Settings { json, .. } => {
-          cli::print(client.settings(), json, |settings| vec![cli::settings_line(settings)])
-        }
-        Verb::Test { json } => cli::print(client.create_siren_test(), json, |test| {
-          vec![if test.sounded { "sounded".into() } else { "raised, but quiet".into() }]
-        }),
-        _ => unreachable!("every other verb is answered above"),
-      }
+      change_settings(&reach, patch, json)
     }
+    Verb::Settings { json, .. } => {
+      asking(&reach, |client| cli::print(client.settings(), json, settings_lines))
+    }
+    Verb::Mute { json } => change_settings(&reach, armed_patch(false), json),
+    Verb::Unmute { json } => change_settings(&reach, armed_patch(true), json),
+    Verb::Test { json } => asking(&reach, |client| {
+      cli::print(client.create_siren_test(), json, |test| {
+        vec![if test.sounded { "sounded".into() } else { "raised, but quiet".into() }]
+      })
+    }),
   }
+}
+
+/// Run a verb that asks the running daemon, with its client.
+fn asking(reach: &Reach, ask: impl FnOnce(SirenClient) -> ExitCode) -> ExitCode {
+  match reach.client() {
+    Ok(client) => ask(client),
+    Err(why) => unreached(&why),
+  }
+}
+
+fn change_settings(reach: &Reach, patch: SettingsPatch, json: bool) -> ExitCode {
+  asking(reach, |client| cli::print(client.change_settings(&patch), json, settings_lines))
+}
+
+/// The patch that arms or quiets the siren.
+fn armed_patch(armed: bool) -> SettingsPatch {
+  SettingsPatch {
+    armed: Some(armed),
+    ..SettingsPatch::default()
+  }
+}
+
+fn settings_lines(settings: &Settings) -> Vec<String> {
+  vec![cli::settings_line(settings)]
 }
 
 fn unreached(why: &str) -> ExitCode {
