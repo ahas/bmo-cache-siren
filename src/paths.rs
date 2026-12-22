@@ -12,7 +12,7 @@ pub fn default_projects_dir() -> PathBuf {
   home().join(".claude").join("projects")
 }
 
-/// The data directory the siren writes: logs, the event log, offsets, the overlay state, the sound.
+/// The data directory the siren writes: logs, the event log, offsets, the sound.
 pub fn default_data_dir() -> PathBuf {
   home().join(".claude").join("cache-siren")
 }

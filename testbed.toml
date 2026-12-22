@@ -2,11 +2,9 @@
 testbed = 0
 name = "bmo-cache-siren"
 
-# The Cargo package's tests are under tests/. The TypeScript client in `package/` is a project of its own,
-# found by its manifest and its lockfile, and checked and tested by its manifest's `check` script.
+# The Cargo package's tests are under tests/.
 [test]
-languages = ["cargo", "bun"]
-setup = ["bun install --frozen-lockfile --cwd package"]
+languages = ["cargo"]
 
 [check]
 quick = ["korean", "layout", "dependencies", "cargo-profile", "shared-versions", "personal-data"]

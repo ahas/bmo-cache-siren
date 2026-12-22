@@ -7,7 +7,7 @@ pub mod account;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cache_siren::admission::Admission;
+use cache_siren::admission::{Admission, designed};
 use cache_siren::client::SirenClient;
 use cache_siren::{App, Config, DataDir, Engine, Log, Silent, load_config, router};
 use serde_json::Value;
@@ -20,6 +20,7 @@ pub struct SirenServer {
   pub dir: tempfile::TempDir,
   pub config_path: PathBuf,
   pub app: Arc<App>,
+  engine: Arc<Engine>,
   base: String,
   http: reqwest::Client,
   stop: Option<oneshot::Sender<()>>,
@@ -28,7 +29,7 @@ pub struct SirenServer {
 impl SirenServer {
   /// Start a server; `config`, when given, is written to the config file before it is read.
   pub async fn start(config: Option<Value>) -> SirenServer {
-    Self::start_admitting(config, Admission::standalone()).await
+    Self::start_admitting(config, Admission::new(None, designed().unwrap())).await
   }
 
   /// Start a server that admits calls as `admission` says, beside the token.
@@ -42,7 +43,7 @@ impl SirenServer {
     let config = load_config(&config_path, Config::defaults(dir.path()), &log);
     let engine = Arc::new(Engine::new(config, DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap());
     let web = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("web");
-    let app = Arc::new(App::new(engine, web, Some(config_path.clone()), TOKEN).with_admission(admission));
+    let app = Arc::new(App::new(engine.clone(), web, config_path.clone(), TOKEN, admission));
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -61,6 +62,7 @@ impl SirenServer {
       dir,
       config_path,
       app,
+      engine,
       base,
       http: reqwest::Client::new(),
       stop: Some(stop),
@@ -73,7 +75,7 @@ impl SirenServer {
   }
 
   pub fn engine(&self) -> &Engine {
-    self.app.engine()
+    &self.engine
   }
 
   /// What makes the service's own client of this server with its token. The client waits on its

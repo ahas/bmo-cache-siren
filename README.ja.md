@@ -44,7 +44,7 @@ BMO のマシンでは、エージェントがインデックスの INSTALL.md�
 | `quota`、`error`、`compact` | クォータによる停止、API エラー、コンパクション | yellow |
 | `cmd` | ローカルコマンド | info |
 | `notice` | 情報表示の行 | info |
-| `request` | 使用量が不明な投稿リクエスト(`usage_unavailable` と注記)、またはセッションの 2 件目以降でキャッシュから何も読まず新規 20K 未満にとどまった投稿リクエスト | info |
+| `request` | セッションの 2 件目以降でキャッシュから何も読まず新規 20K 未満にとどまった投稿リクエスト | info |
 | `burst` | 全セッション合計で 60 秒以内の新規トークンが 500K に達した | red |
 
 red のリクエストや burst はサイレンを鳴らします。鳴るのはセッションごとにクールダウンあたり 1 回です。ローカル
@@ -79,17 +79,13 @@ bmo-cache-siren restart           # launchd on macOS, systemd --user elsewhere
 bmo-cache-siren log 50
 ```
 
-各動詞は `http://127.0.0.1:9022`、または `CACHE_SIREN_ADDRESS` で指定したアドレスのデーモンに、データ
+各動詞は、デーモンの設定ファイルが指定するループバックのポート(設定ファイルがなければ 9022)、または
+`CACHE_SIREN_ADDRESS` で指定したアドレスのデーモンに、データ
 ディレクトリのトークンファイルにあるトークンを付けて問い合わせます。`--json` を付けると API の応答をそのまま出力します。
 
 オーバーレイはどこをつかんでもドラッグでき、右下の隅でサイズを変えられ、行をクリックすると詳細が開きます。ヘッダーの
 `—` を押すと、次の `bmo-cache-siren restart` まで非表示になります。`local` ボタンはローカルモデルの行の表示と
 非表示を切り替え、その選択はブラウザが覚えています。
-
-Web コンソールのキャッシュサイレン画面は、クライアントと同じようにこの API を読みます。セッションごとの合計と
-サイレンの回数は `GET /stats` から、スイッチとしきい値は `GET /settings` から、最新のイベントはストリームではなく
-JSON のページとして `GET /events` から取得します。サービスが保持していないクォータと読み込んだファイル数は表示
-しません。何を読み、何を表示するかは `docs/api.md` に記載しています。
 
 ## 運用
 
@@ -139,7 +135,6 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 | --- | --- |
 | `src` | クライアントと MCP サーバーを含む `cache_siren` ライブラリと、`bmo-cache-siren` バイナリ |
 | `tests` | すべてのテストと、ルートのテストが起動するプロセス内サーバー |
-| `package` | `docs/openapi.json` から生成した TypeScript クライアント |
 | `skills` | ハーネスプラグインの指示である `bmo-cache-siren` スキル |
 | `web` | デーモンが配信するライブページとデモページ |
 | `macos` | Swift のオーバーレイアプリとそのビルドスクリプト |
@@ -153,4 +148,4 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 - `docs/api.md`:すべての HTTP ルート、イベント、クライアント、コマンド、ハーネスプラグイン。
 - `docs/openapi.json`:同じ API を、コードから生成した OpenAPI 3.1 の契約として記述したもの。
 - `docs/configuration.md`:すべての設定キー、そのデフォルト値、反映されるタイミング。
-- `docs/porting.md`:OS に依存しない部分、macOS 専用の部分、外部サービスに依存する部分、そして Linux での動かし方。
+- `docs/porting.md`:OS に依存しない部分、macOS 専用の部分、そして Linux での動かし方。

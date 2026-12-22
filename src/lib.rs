@@ -4,40 +4,39 @@
 
 pub mod account_settings;
 pub mod admission;
-pub mod attribution;
-pub mod burst;
+mod attribution;
+mod burst;
 pub mod cli;
 pub mod client;
-pub mod clock;
+mod clock;
 pub mod clocks;
 pub mod config;
-pub mod data_dir;
-pub mod engine;
-pub mod event;
-pub mod log;
+mod data_dir;
+mod engine;
+mod event;
+mod log;
 pub mod mcp;
-pub mod models;
+mod models;
 pub mod openapi;
 pub mod paths;
-pub mod posted;
-pub mod projects;
-pub mod server;
-pub mod session;
+mod posted;
+mod projects;
+mod server;
+mod session;
 pub mod siren;
 pub mod token;
-pub mod transcript;
+mod transcript;
 pub mod wire;
 
 pub use attribution::{Cause, Flags, Kind, Request, attribute};
 pub use burst::{Burst, BurstPart, Recent, burst_summary};
-pub use config::{Config, TtlTable, load_config, persist_config};
+pub use config::{Config, load_config};
 pub use data_dir::DataDir;
-pub use engine::{Alert, AlertHook, Engine, Filter, Refusal, Silent, load_window};
+pub use engine::{Alert, AlertHook, Engine, Silent, load_window};
 pub use event::Level;
-pub use log::{Log, LogLevel};
-pub use models::{Backend, Billing, MODEL_NAMES, RATES, Rates, billing_for, model_label, model_name};
+pub use log::Log;
+pub use models::Backend;
 pub use server::{App, router};
-pub use session::Session;
 pub use transcript::Origin;
 
 /// The version the siren's health, its MCP server and its command name: the set's version the build was

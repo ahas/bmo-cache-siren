@@ -44,7 +44,7 @@ BMO 머신에서는 에이전트가 인덱스의 INSTALL.md(`bmo install`, https
 | `quota`, `error`, `compact` | 할당량 중단, API 오류, 압축 | yellow |
 | `cmd` | 로컬 명령 | info |
 | `notice` | 안내용 줄 | info |
-| `request` | 사용량을 알 수 없는 게시된 요청(`usage_unavailable` 표시), 또는 세션의 첫 요청 이후 캐시에서 아무것도 읽지 않고 새 토큰이 20K 미만에 머문 게시된 요청 | info |
+| `request` | 세션의 첫 요청 이후 캐시에서 아무것도 읽지 않고 새 토큰이 20K 미만에 머문 게시된 요청 | info |
 | `burst` | 모든 세션을 합쳐 60초 안의 새 토큰이 500K에 도달 | red |
 
 red 요청이나 burst는 사이렌을 울리며, 세션마다 쿨다운당 한 번만 울립니다. 로컬 모델이 처리한 요청은 비용이
@@ -78,17 +78,13 @@ bmo-cache-siren restart           # launchd on macOS, systemd --user elsewhere
 bmo-cache-siren log 50
 ```
 
-동사들은 `http://127.0.0.1:9022`, 또는 `CACHE_SIREN_ADDRESS`가 지정한 주소의 데몬에 데이터 디렉터리의 토큰
+동사들은 데몬의 설정 파일이 지정한 루프백 포트(설정 파일이 없으면 9022), 또는 `CACHE_SIREN_ADDRESS`가
+지정한 주소의 데몬에 데이터 디렉터리의 토큰
 파일에 든 토큰으로 요청합니다. `--json`을 주면 API의 응답을 그대로 출력합니다.
 
 오버레이는 아무 곳이나 잡고 끌어 옮기고, 오른쪽 아래 모서리로 크기를 바꾸며, 행을 클릭하면 상세 내용이 열립니다.
 헤더의 `—`를 누르면 다음 `bmo-cache-siren restart`까지 숨겨집니다. `local` 버튼은 로컬 모델의 행을 보이거나
 빼며, 브라우저가 그 선택을 기억합니다.
-
-웹 콘솔의 캐시 사이렌 화면은 클라이언트와 똑같이 이 API를 읽습니다. 세션별 합계와 사이렌 횟수는 `GET /stats`에서,
-스위치와 임계값은 `GET /settings`에서, 최신 이벤트는 스트림이 아닌 JSON 페이지로 `GET /events`에서 가져옵니다.
-서비스가 보관하지 않는 할당량과 읽은 파일 수는 보여 주지 않습니다. 무엇을 읽고 무엇을 보여 주는지는
-`docs/api.md`에 적혀 있습니다.
 
 ## 운영
 
@@ -138,7 +134,6 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 | --- | --- |
 | `src` | 클라이언트와 MCP 서버를 포함한 `cache_siren` 라이브러리, 그리고 `bmo-cache-siren` 바이너리 |
 | `tests` | 모든 테스트와, 경로 테스트가 띄우는 프로세스 내 서버 |
-| `package` | `docs/openapi.json`에서 생성한 TypeScript 클라이언트 |
 | `skills` | 하네스 플러그인의 지침인 `bmo-cache-siren` 스킬 |
 | `web` | 데몬이 제공하는 실시간 페이지와 데모 페이지 |
 | `macos` | Swift 오버레이 앱과 빌드 스크립트 |
@@ -152,4 +147,4 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 - `docs/api.md`: 모든 HTTP 경로, 이벤트, 클라이언트, 명령, 하네스 플러그인.
 - `docs/openapi.json`: 같은 API를 코드에서 생성한 OpenAPI 3.1 계약.
 - `docs/configuration.md`: 모든 설정 키, 기본값, 적용 시점.
-- `docs/porting.md`: OS와 무관한 부분, macOS 전용 부분, 외부 서비스에 의존하는 부분, 그리고 Linux에서 실행하는 방법.
+- `docs/porting.md`: OS와 무관한 부분, macOS 전용 부분, 그리고 Linux에서 실행하는 방법.

@@ -27,7 +27,6 @@ pub struct Session {
   pub tool_names: IndexMap<String, String>,
   /// The newest message ids, at most `MSG_IDS_KEPT`.
   pub msg_ids: VecDeque<String>,
-  pub agent_count: u64,
 }
 
 impl Session {

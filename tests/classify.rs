@@ -2,9 +2,8 @@
 
 use std::sync::Arc;
 
-use cache_siren::transcript::Origin;
 use cache_siren::wire::Usage;
-use cache_siren::{Config, DataDir, Engine, Kind, Level, Log, Silent};
+use cache_siren::{Origin, Config, DataDir, Engine, Kind, Level, Log, Silent};
 use serde_json::{Value, json};
 
 const SID: &str = "11111111-2222-4333-8444-555555555555";
@@ -37,7 +36,7 @@ struct Fixture {
 fn fixture() -> Fixture {
   let dir = tempfile::tempdir().unwrap();
   let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
-  let engine = Engine::new(Config::default(), DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap();
+  let engine = Engine::new(Config::defaults(dir.path()), DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap();
   Fixture { _dir: dir, engine }
 }
 

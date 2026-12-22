@@ -1,5 +1,5 @@
-//! Who may call the siren's API (docs/api.md, Access): its own token, which every route has taken until now, and
-//! the key of a unit, whose relation the account service answers. Where the siren's own lines give a route to
+//! Who may call the siren's API (docs/api.md, Access): its own token, which every route takes, and the key
+//! of a unit, whose relation the account service answers. Where the siren's own lines give a route to
 //! everyone, as they give the pages, it is opened from them with no one asked.
 
 use std::path::PathBuf;
@@ -142,11 +142,6 @@ impl Admission {
       account,
       designed: Arc::new(designed),
     }
-  }
-
-  /// The siren's own lines and no account service: the token alone admits a call.
-  pub fn standalone() -> Self {
-    Self::new(None, designed().unwrap_or_default())
   }
 
   /// Whether the siren's own lines give the route to everyone.

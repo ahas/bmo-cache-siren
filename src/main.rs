@@ -380,7 +380,7 @@ fn run(serve: Serve, reach: &Reach) -> ExitCode {
       Vec::new()
     }),
   );
-  let app = Arc::new(App::new(engine.clone(), web_dir, Some(config_path), token).with_admission(admission));
+  let app = Arc::new(App::new(engine.clone(), web_dir, config_path, token, admission));
   let stopping = app.clone();
   let runtime = tokio::runtime::Runtime::new().expect("a runtime");
   let served = runtime.block_on(async {

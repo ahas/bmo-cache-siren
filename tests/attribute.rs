@@ -1,5 +1,7 @@
 //! The cause ladder and the TTL choice.
 
+use std::path::Path;
+
 use cache_siren::{Cause, Config, Flags, Kind, Request, attribute};
 use serde_json::json;
 
@@ -34,7 +36,7 @@ fn named(
   read: u64,
   prev: u64,
 ) -> Option<Cause> {
-  Config::default().attribute(&Request {
+  Config::defaults(Path::new(".")).attribute(&Request {
     read,
     prev_ctx: prev,
     ..request(kind, flags, model, last, gap)
@@ -59,7 +61,7 @@ fn ttl_is_chosen_by_mode_and_longest_model_prefix() {
       "openrouter": {},
     }))
     .unwrap(),
-    ..Config::default()
+    ..Config::defaults(Path::new("/nonexistent"))
   };
 
   assert_eq!(config.ttl_for("claude-code", Some("claude-sonnet-5-20260901")), Some(300.0));
@@ -192,7 +194,7 @@ fn unknown_survives_for_a_first_context() {
 #[test]
 fn ttl_is_configurable() {
   let cold = request(Kind::Cold, NONE, "claude-opus-5", Some("claude-opus-5"), Some(3400.0));
-  let reuse = Config::default().prefix_reuse_min;
+  let reuse = Config::defaults(Path::new(".")).prefix_reuse_min;
   assert_eq!(attribute(&cold, Some(3300.0), reuse), Some(Cause::TtlExpired));
   assert_eq!(attribute(&cold, Some(7200.0), reuse), Some(Cause::Unknown));
 }

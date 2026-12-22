@@ -12,14 +12,12 @@ use serde_json::{Map, Number, Value, json};
 
 use crate::attribution::{Cause, Request, attribute};
 use crate::log::Log;
-use crate::paths::default_data_dir;
 use crate::wire::{Settings, SettingsPatch};
 
 /// Per harness, a model prefix or `*` and the cache lifetime in seconds.
 pub type TtlTable = IndexMap<String, IndexMap<String, Number>>;
 
-/// Every key the daemon reads, in the order the created file lists them, and any key the file adds,
-/// carried but unused.
+/// Every key the daemon reads, in the order the created file lists them; a key the file adds is ignored.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Config {
   pub port: u16,
@@ -57,8 +55,6 @@ pub struct Config {
   pub account_token_file: String,
   /// The platform's data root, whose `env/identity` folder holds the siren's key; empty reads `BMO_DATA_DIR`.
   pub platform_data_root: String,
-  #[serde(flatten)]
-  pub extra: Map<String, Value>,
 }
 
 /// A whole number of hours or seconds is written as an integer, as the defaults are given.
@@ -129,7 +125,6 @@ impl Config {
       account_url: String::new(),
       account_token_file: String::new(),
       platform_data_root: String::new(),
-      extra: Map::new(),
     }
   }
 
@@ -197,12 +192,6 @@ fn seconds_of(ms: u64) -> Number {
     Number::from(ms / 1000)
   } else {
     Number::from_f64(ms as f64 / 1000.0).unwrap_or_else(|| Number::from(ms / 1000))
-  }
-}
-
-impl Default for Config {
-  fn default() -> Config {
-    Config::defaults(&default_data_dir())
   }
 }
 

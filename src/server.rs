@@ -4,7 +4,7 @@
 //! answer is UTF-8 with `Cache-Control: no-store`, and every failure is the common error shape.
 
 use std::convert::Infallible;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -40,7 +40,7 @@ const KEEP_ALIVE: Duration = Duration::from_secs(15);
 pub struct App {
   engine: Arc<Engine>,
   web_dir: PathBuf,
-  config_path: Option<PathBuf>,
+  config_path: PathBuf,
   token: String,
   /// What admits a call beside the token: the siren's own lines, and the account service's answer for a key.
   admission: Admission,
@@ -54,37 +54,24 @@ impl App {
   pub fn new(
     engine: Arc<Engine>,
     web_dir: impl Into<PathBuf>,
-    config_path: Option<PathBuf>,
+    config_path: impl Into<PathBuf>,
     token: impl Into<String>,
+    admission: Admission,
   ) -> App {
     App {
       engine,
       web_dir: web_dir.into(),
-      config_path,
+      config_path: config_path.into(),
       token: token.into(),
-      admission: Admission::standalone(),
+      admission,
       settings_lock: Mutex::new(()),
       stopping: watch::Sender::new(false),
     }
   }
 
-  /// The app admitting a call by `admission` beside its token.
-  pub fn with_admission(mut self, admission: Admission) -> App {
-    self.admission = admission;
-    self
-  }
-
   /// Ends every open stream, so a graceful stop waits only for the answers under way.
   pub fn stop(&self) {
     self.stopping.send_replace(true);
-  }
-
-  pub fn engine(&self) -> &Arc<Engine> {
-    &self.engine
-  }
-
-  pub fn config_path(&self) -> Option<&Path> {
-    self.config_path.as_deref()
   }
 }
 
@@ -362,12 +349,10 @@ async fn change_settings(State(app): Shared, headers: HeaderMap, body: Body) -> 
   engine
     .log()
     .info("settings changed", serde_json::json!({"changed": changed, "config": app.config_path}));
-  if let Some(path) = &app.config_path
-    && let Err(why) = persist_config(path, &changed)
-  {
+  if let Err(why) = persist_config(&app.config_path, &changed) {
     engine
       .log()
-      .error("settings persist failed", serde_json::json!({"err": why.to_string(), "config": path}));
+      .error("settings persist failed", serde_json::json!({"err": why.to_string(), "config": app.config_path}));
     return refused(
       StatusCode::INTERNAL_SERVER_ERROR,
       "failed",

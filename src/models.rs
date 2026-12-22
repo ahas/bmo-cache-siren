@@ -43,18 +43,6 @@ pub enum Backend {
   Unknown,
 }
 
-impl Backend {
-  pub fn as_str(self) -> &'static str {
-    match self {
-      Backend::Anthropic => "anthropic",
-      Backend::Local => "local",
-      Backend::Openai => "openai",
-      Backend::Openrouter => "openrouter",
-      Backend::Unknown => "unknown",
-    }
-  }
-}
-
 /// How a request is billed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Billing {

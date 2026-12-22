@@ -4,9 +4,8 @@
 use std::sync::{Arc, Mutex};
 
 use cache_siren::siren::spoken;
-use cache_siren::transcript::Origin;
 use cache_siren::wire::Usage;
-use cache_siren::{Alert, AlertHook, Backend, Config, DataDir, Engine, Kind, Level, Log};
+use cache_siren::{Origin, Alert, AlertHook, Backend, Config, DataDir, Engine, Kind, Level, Log};
 use serde_json::{Value, json};
 
 #[derive(Default)]
@@ -29,7 +28,7 @@ fn fixture() -> Fixture {
   let dir = tempfile::tempdir().unwrap();
   let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
   let alerts = Arc::new(Recorded::default());
-  let engine = Engine::new(Config::default(), DataDir::new(dir.path()), log, alerts.clone()).unwrap();
+  let engine = Engine::new(Config::defaults(dir.path()), DataDir::new(dir.path()), log, alerts.clone()).unwrap();
   Fixture {
     dir,
     engine,
@@ -110,7 +109,7 @@ fn a_model_that_is_not_claude_is_local_only_where_the_line_says_so() {
 
   let other = DataDir::new(fixture.dir.path().join("other"));
   let log = Arc::new(Log::new(other.log(), true));
-  let engine = Engine::new(Config::default(), other, log, Arc::new(Recorded::default())).unwrap();
+  let engine = Engine::new(Config::defaults(fixture.dir.path()), other, log, Arc::new(Recorded::default())).unwrap();
   engine.handle(&request("m1", Some("qwen-local"), Some("local"), 100), &origin());
   let named = engine
     .handle(&request("m2", Some("qwen-local"), Some("local"), 150_000), &origin())

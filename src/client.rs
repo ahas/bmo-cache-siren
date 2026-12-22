@@ -88,10 +88,6 @@ impl SirenClient {
     }
   }
 
-  pub fn address(&self) -> &str {
-    &self.address
-  }
-
   fn request(&self, method: Method, path: &str) -> RequestBuilder {
     self
       .http

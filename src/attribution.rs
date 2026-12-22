@@ -28,7 +28,7 @@ pub enum Kind {
   Notice,
   /// A local command, such as `/model` or `/effort`.
   Cmd,
-  /// A posted request whose usage is unknown.
+  /// A posted request after a session's first that read nothing from cache and stayed under the yellow line.
   Request,
   /// The new tokens of the burst window past the burst line.
   Burst,
@@ -64,8 +64,7 @@ pub struct Flags {
 }
 
 /// The name of a re-prefill's cause, a Usage's `note` on a cold, growth or start request.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Cause {
   SessionStart,
   ModelSwitch,

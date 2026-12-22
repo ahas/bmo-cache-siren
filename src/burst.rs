@@ -22,7 +22,7 @@ pub struct BurstPart {
   pub req: u64,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Burst {
   pub new: u64,
   pub read: u64,

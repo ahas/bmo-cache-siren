@@ -3,7 +3,7 @@
   "info": {
     "title": "bmo-cache-siren",
     "version": "0.0.0",
-    "description": "A live watch of prompt-cache hits and new tokens per model request, sounding a siren when new tokens jump. It tails harness transcripts and takes the usage a runner posts; a watched session is a harness session named by sessionId with its modelName. It calls no other service. Bodies are JSON with camelCase keys; times are integers of epoch milliseconds. A page is items and more. Every failure is answered in the error shape with its status. The pages and their assets are its own screen (x-pages), outside the API. The harness plugin's tools, each a thin call of one route, are stated under x-tools."
+    "description": "A live watch of prompt-cache hits and new tokens per model request, sounding a siren when new tokens jump. It tails harness transcripts and takes the usage a runner posts; a watched session is a harness session named by sessionId with its modelName. It calls no service but the account service its settings name. Bodies are JSON with camelCase keys; times are integers of epoch milliseconds. A page is items and more. Every failure is answered in the error shape with its status. The pages and their assets are its own screen (x-pages), outside the API. The harness plugin's tools, each a thin call of one route, are stated under x-tools."
   },
   "servers": [
     {
@@ -677,7 +677,7 @@
           {
             "type": "string",
             "const": "request",
-            "description": "A posted request whose usage is unknown."
+            "description": "A posted request after a session's first that read nothing from cache and stayed under the yellow line."
           },
           {
             "type": "string",

@@ -3,7 +3,7 @@
 One JSON file, given with `--config` (default: `config.json` in the install root, which git ignores).
 When the file is missing the daemon writes it with every default and runs on them. A file that cannot
 be read, or gives a key a value of the wrong type, leaves the defaults in force and logs the failure.
-Keys the file leaves out keep their defaults; keys it adds are carried but unused.
+Keys the file leaves out keep their defaults; keys it adds are ignored.
 
 ## Command line
 
@@ -29,9 +29,6 @@ for the port the daemon listens on.
 The file is read once, at start. `armed`, `ttl_s` and `red_new_tokens` can also change while running,
 through `PATCH /settings` (`docs/api.md`), which applies them at once and merges them back into the
 same file. Every other key changes only by editing the file and restarting.
-
-`config.example.json` is a starting point for a host; it leaves out `projects_globs`,
-`project_prefixes`, `siren_file` and `siren_player`, so those run on their defaults.
 
 | Key | Default | Changes | Meaning |
 | --- | --- | --- | --- |

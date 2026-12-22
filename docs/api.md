@@ -11,8 +11,8 @@ committed document differs from what the code writes.
 The version is the set's (bmo-chat's `docs/conventions.md`, 「Versions」): a release tags the commit
 `v<version>` and makes no commit, and a build reads its version off the tag, which the testbed hands it as
 `BMO_VERSION`. `GET /health`, the MCP server, the start record and the command's `--version` answer it. The
-version in `Cargo.toml`, the TypeScript package's and the OpenAPI document's `info.version` are a placeholder
-that never moves. Any change to a contract stated here (a route, a query parameter, a body or response
+version in `Cargo.toml` and the OpenAPI document's `info.version` are a placeholder that never moves. Any
+change to a contract stated here (a route, a query parameter, a body or response
 field, its type or meaning, an error code, an event kind) changes this document in the same commit.
 
 ## The unit
@@ -280,37 +280,12 @@ Outside the API, served with no token, as the siren's own lines give them to eve
   for the mute button. Neither ships with the repository; a missing one, or any other name, is 404
   `not-found`, and the page then shows a glyph in its place.
 
-## The console
-
-The web console's cache siren screen reads this API on the console's own server, with the bearer of
-the token file, and reads nothing else of the service:
-
-| Route | What the screen takes from it |
-| --- | --- |
-| `GET /stats` | the window's sums by session and `sirenCount`: its figures for cached share, cold requests and moving sessions |
-| `GET /settings` | `armed`, `ttlMs` and `threshold`: its warning line and the scale of its ten-minute chart |
-| `GET /events?limit=<n>` | the newest events as a page, asked with `Accept: application/json`; its request list, its last minute and its last ten minutes are counted from them |
-
-- **What the screen shows is what the service keeps.** It shows no quota and no count of the
-  transcript files read, since the service keeps neither. Its last minute and last ten minutes are
-  counted from the events it holds, so a window shorter than ten minutes fills only the minutes it
-  reaches.
-- **The screen takes no stream.** It asks the page again on its own clock, and never holds the
-  server-sent stream that `GET /events` answers by default.
-- **A row names no agent unless a runner's directory does.** The `scope` and `actorName` a caller
-  posts are the caller's own and are never read as an agent's name.
-
 ## The client
 
-The service publishes its client in two languages, both from `docs/openapi.json`:
-
-- **Rust:** the `client` module of the `cache_siren` library, one blocking call per route with the
-  wire types of the `wire` module. A refusal comes back with its status, `code` and `error`. A call
-  waits for its answer however long the daemon takes, a siren test that plays and speaks included; it
-  ends short of one only where the connection is refused or breaks.
-- **TypeScript:** the `bmo-cache-siren-client` package in `package/`: the types `openapi-typescript`
-  generates (`openapi.d.ts`, held to the document by a test) and a client over `openapi-fetch` that
-  sends the token on every call.
+The service publishes its Rust client, the `client` module of the `cache_siren` library, one
+blocking call per route with the wire types of the `wire` module. A refusal comes back with its
+status, `code` and `error`. A call waits for its answer however long the daemon takes, a siren test
+that plays and speaks included; it ends short of one only where the connection is refused or breaks.
 
 ## The command
 

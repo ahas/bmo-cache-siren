@@ -45,7 +45,7 @@ Per platform:
 | `quota`, `error`, `compact` | a quota stop, an API error, a compaction | yellow |
 | `cmd` | a local command | info |
 | `notice` | an informational line | info |
-| `request` | a posted request whose usage is unknown (note `usage_unavailable`), or a posted request after a session's first that read nothing from cache and stayed under 20K new | info |
+| `request` | a posted request after a session's first that read nothing from cache and stayed under 20K new | info |
 | `burst` | new tokens across all sessions within 60 seconds reach 500K | red |
 
 A red request or burst sounds the siren, once per session per cooldown. A request served by a
@@ -80,17 +80,12 @@ bmo-cache-siren restart           # launchd on macOS, systemd --user elsewhere
 bmo-cache-siren log 50
 ```
 
-The verbs ask the daemon at `http://127.0.0.1:9022`, or at the address `CACHE_SIREN_ADDRESS` names,
-with the token in the data directory's token file; `--json` prints the API's answer as it is.
+The verbs ask the daemon on the loopback port its config file names (9022 where no config file stands),
+or at the address `CACHE_SIREN_ADDRESS` names, with the token in the data directory's token file; `--json` prints the API's answer as it is.
 
 The overlay is dragged from anywhere, resized from the bottom-right corner, and a click on a row opens
 its detail; the header's `—` hides it until the next `bmo-cache-siren restart`. The `local` button
 shows or leaves out rows of local models, and the browser keeps that choice.
-
-The web console's cache siren screen reads this API as a client does: the sums by session and the
-siren count from `GET /stats`, the switch and threshold from `GET /settings`, and the newest events
-from `GET /events` as a JSON page rather than as its stream. It shows no quota and no count of the
-files read, which the service does not keep; `docs/api.md` states what it reads and what it shows.
 
 ## Operations
 
@@ -143,7 +138,6 @@ saves only about 5% overall.
 | --- | --- |
 | `src` | the `cache_siren` library, with its client and MCP server, and the `bmo-cache-siren` binary |
 | `tests` | every test, with the in-process server the route tests start |
-| `package` | the TypeScript client, generated from `docs/openapi.json` |
 | `skills` | the `bmo-cache-siren` skill, the harness plugin's instructions |
 | `web` | the live page and the demo page the daemon serves |
 | `macos` | the Swift overlay app and its build script |
@@ -157,5 +151,5 @@ saves only about 5% overall.
 - `docs/api.md`: every HTTP route, the events, the client, the command and the harness plugin.
 - `docs/openapi.json`: the same API as an OpenAPI 3.1 contract, generated from the code.
 - `docs/configuration.md`: every config key, its default and when it takes effect.
-- `docs/porting.md`: what is OS-independent, what is macOS only, what depends on outside services,
+- `docs/porting.md`: what is OS-independent, what is macOS only,
   and how to run on Linux.

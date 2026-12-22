@@ -68,10 +68,6 @@ impl Log {
     }
   }
 
-  pub fn file(&self) -> &Path {
-    &self.file
-  }
-
   pub fn line(&self, level: LogLevel, message: &str, fields: Value) {
     let line = format_line(now_local(), level, message, &fields);
     {

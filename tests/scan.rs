@@ -48,7 +48,7 @@ fn a_tailed_transcript_names_its_start_and_its_expiry() {
   let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
   let config = Config {
     projects_globs: vec![root.to_string_lossy().into_owned()],
-    ..Config::default()
+    ..Config::defaults(dir.path())
   };
   let alerts = Arc::new(Recorded::default());
   let engine = Engine::new(config.clone(), data.clone(), log.clone(), alerts.clone()).unwrap();
@@ -99,7 +99,7 @@ fn a_state_file_that_stands_but_does_not_read_stops_the_start_naming_the_file() 
   let data = DataDir::new(dir.path());
   let start = |data: &DataDir| {
     let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
-    Engine::new(Config::default(), data.clone(), log, Arc::new(Silent))
+    Engine::new(Config::defaults(dir.path()), data.clone(), log, Arc::new(Silent))
   };
   assert!(start(&data).is_ok(), "no state file: no offsets");
 

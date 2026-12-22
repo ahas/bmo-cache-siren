@@ -39,7 +39,7 @@ Claude Code 的会话记录,同时接收不留会话记录的运行器通过回�
 | `quota`、`error`、`compact` | 配额停止、API 错误、上下文压缩 | yellow |
 | `cmd` | 本地命令 | info |
 | `notice` | 提示性的一行 | info |
-| `request` | 用量未知的上报请求(标注 `usage_unavailable`),或会话首个请求之后、未从缓存读取任何内容且新 token 保持在 20K 以下的上报请求 | info |
+| `request` | 会话首个请求之后、未从缓存读取任何内容且新 token 保持在 20K 以下的上报请求 | info |
 | `burst` | 所有会话在 60 秒内的新 token 合计达到 500K | red |
 
 red 级别的请求或 burst 会拉响警笛,每个会话在每个冷却期内只响一次。由本地模型处理的请求不产生费用,因此级别
@@ -71,15 +71,11 @@ bmo-cache-siren restart           # launchd on macOS, systemd --user elsewhere
 bmo-cache-siren log 50
 ```
 
-这些子命令会携带数据目录中令牌文件里的令牌,向 `http://127.0.0.1:9022` 或 `CACHE_SIREN_ADDRESS` 指定地址上的
+这些子命令会携带数据目录中令牌文件里的令牌,向配置文件所指定的环回端口(没有配置文件时为 9022)或 `CACHE_SIREN_ADDRESS` 指定地址上的
 守护进程发出请求;加上 `--json` 则原样打印 API 的应答。
 
 悬浮窗可以从任意位置拖动,从右下角调整大小,点击某一行会打开其详情;点击标题栏的 `—` 会将其隐藏,直到下一次
 `bmo-cache-siren restart`。`local` 按钮用于显示或隐藏本地模型的行,浏览器会记住这个选择。
-
-Web 控制台的缓存警笛页面像客户端一样读取这个 API:按会话的汇总和警笛次数来自 `GET /stats`,开关和阈值来自
-`GET /settings`,最新事件则以 JSON 分页而非事件流的形式来自 `GET /events`。服务本身不保存配额和已读取文件数,
-因此页面不显示这两项;它读取什么、显示什么,写在 `docs/api.md` 中。
 
 ## 运维
 
@@ -126,7 +122,6 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 | --- | --- |
 | `src` | `cache_siren` 库(含客户端和 MCP 服务器)以及 `bmo-cache-siren` 二进制文件 |
 | `tests` | 全部测试,以及路由测试所启动的进程内服务器 |
-| `package` | 由 `docs/openapi.json` 生成的 TypeScript 客户端 |
 | `skills` | `bmo-cache-siren` 技能,即 harness 插件的说明 |
 | `web` | 守护进程提供的实时页面和演示页面 |
 | `macos` | Swift 悬浮窗应用及其构建脚本 |
@@ -140,4 +135,4 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 - `docs/api.md`:所有 HTTP 路由、事件、客户端、命令和 harness 插件。
 - `docs/openapi.json`:同一 API 的 OpenAPI 3.1 契约,由代码生成。
 - `docs/configuration.md`:每个配置键、其默认值以及何时生效。
-- `docs/porting.md`:哪些部分与操作系统无关,哪些仅限 macOS,哪些依赖外部服务,以及如何在 Linux 上运行。
+- `docs/porting.md`:哪些部分与操作系统无关,哪些仅限 macOS,以及如何在 Linux 上运行。
