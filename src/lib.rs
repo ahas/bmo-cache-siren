@@ -31,7 +31,7 @@ mod transcript;
 pub mod wire;
 
 pub use attribution::{Cause, Flags, Kind, Request};
-pub use burst::{Burst, Recent, burst_summary};
+pub use burst::{Recent, burst_summary};
 pub use config::{Config, load_config};
 pub use data_dir::DataDir;
 pub use engine::{Alert, AlertHook, Engine, load_window};
