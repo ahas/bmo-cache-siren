@@ -4,6 +4,8 @@
 use std::path::Path;
 use std::process::Command;
 
+use cache_siren::cli::page_address;
+
 /// The live page's address `page` prints over the data directory `data`, with `arguments` added.
 fn page(data: &Path, arguments: &[&str]) -> String {
   let ran = Command::new(env!("CARGO_BIN_EXE_bmo-cache-siren"))
@@ -59,4 +61,9 @@ fn a_config_that_does_not_read_gives_the_default_port_the_daemon_then_runs_on() 
     "{}",
     page(data.path(), &[])
   );
+}
+
+#[test]
+fn the_page_address_carries_the_token_in_its_fragment() {
+  assert_eq!(page_address("http://127.0.0.1:9022/", "abc"), "http://127.0.0.1:9022/#access_token=abc");
 }

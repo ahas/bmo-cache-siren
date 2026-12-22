@@ -9,9 +9,11 @@ use std::sync::Arc;
 
 use cache_siren::admission::{Admission, designed};
 use cache_siren::client::SirenClient;
-use cache_siren::{App, Config, DataDir, Engine, Log, Silent, load_config, router};
+use cache_siren::{App, Config, DataDir, Engine, Log, load_config, router};
 use serde_json::Value;
 use tokio::sync::oneshot;
+
+use crate::support::Silent;
 
 /// The token every test server takes.
 pub const TOKEN: &str = "test-token";
@@ -92,6 +94,11 @@ impl SirenServer {
       .request(method, self.url(path))
       .bearer_auth(TOKEN)
       .header("Accept", "application/json")
+  }
+
+  /// A read of `path` that carries no token.
+  pub fn bare(&self, path: &str) -> reqwest::RequestBuilder {
+    self.http.get(self.url(path))
   }
 
   /// One request; the status and the decoded JSON body, for success and error answers alike.

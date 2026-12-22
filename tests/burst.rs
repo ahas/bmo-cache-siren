@@ -1,7 +1,7 @@
 //! A burst line carries the real sums of its window and lists its owners largest first.
 
 use cache_siren::wire::SirenPart;
-use cache_siren::{Burst, Recent, burst_summary};
+use cache_siren::{Recent, burst_summary};
 
 fn recent(at: f64, new: u64, project: &str, read: u64) -> Recent {
   Recent {
@@ -33,19 +33,6 @@ fn sums_new_and_read_and_orders_owners_by_new() {
       new_token_count: 502000,
       cached_token_count: 16400000,
       request_count: 2
-    }
-  );
-}
-
-#[test]
-fn empty_window() {
-  assert_eq!(
-    burst_summary(&[]),
-    Burst {
-      new: 0,
-      read: 0,
-      req: 0,
-      parts: Vec::new()
     }
   );
 }

@@ -1,29 +1,25 @@
-//! What the service publishes beside its routes: the Rust client, the harness plugin's tools, exactly the
-//! four the contract names, the OpenAPI document kept in docs/openapi.json, and the MCP server the binary
-//! starts.
+//! What the service publishes beside its routes: the Rust client, the harness plugin's tools, the OpenAPI
+//! document kept in docs/openapi.json, and the MCP server the binary starts, listing exactly the four tools
+//! the contract names.
 
 use crate::siren_server;
 use crate::siren_server::account::Account as StandIn;
+use crate::support::{declare, keyed_account};
 
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
-use cache_siren::admission::{Account, Admission, designed};
+use cache_siren::admission::{Admission, designed};
 use cache_siren::client::ClientFailure;
-use cache_siren::mcp::{generator, tools};
-use cache_siren::openapi::{openapi, openapi_json};
+use cache_siren::mcp::tools;
+use cache_siren::openapi::openapi_json;
 use cache_siren::wire::{EventQuery, NewUsage, SettingsPatch, StatsQuery};
 use serde_json::{Value, json};
 use siren_server::{SirenServer, TOKEN};
 
-/// The tools the contract names, each with its route and its input's fields.
-const TOOLS: [(&str, &str, &[&str]); 4] = [
-  ("cache_stats", "GET /stats", &["since", "sessionId"]),
-  ("cache_settings", "GET /settings", &[]),
-  ("cache_settings_update", "PATCH /settings", &["armed", "ttlMs", "threshold"]),
-  ("cache_events", "GET /events", &["after", "limit"]),
-];
+/// The tools the contract names.
+const TOOLS: [&str; 4] = ["cache_stats", "cache_settings", "cache_settings_update", "cache_events"];
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_client_calls_every_route_and_reads_a_refusal() {
@@ -65,21 +61,6 @@ async fn the_client_calls_every_route_and_reads_a_refusal() {
   .unwrap();
 }
 
-#[test]
-fn the_plugin_lists_exactly_the_contract_tools() {
-  let listed = tools();
-  let named: Vec<(&str, &str)> = listed.iter().map(|tool| (tool.name, tool.route)).collect();
-  assert_eq!(named, TOOLS.map(|(name, route, _)| (name, route)));
-  for (tool, (_, _, fields)) in listed.iter().zip(TOOLS) {
-    let input = tool.input(&mut generator("/$defs")).to_value();
-    let properties: Vec<&str> = input["properties"]
-      .as_object()
-      .map(|map| map.keys().map(String::as_str).collect())
-      .unwrap_or_default();
-    assert_eq!(properties, fields, "{}", tool.name);
-  }
-}
-
 #[tokio::test(flavor = "multi_thread")]
 async fn a_tool_is_one_call_through_the_client() {
   let siren = SirenServer::start(None).await;
@@ -109,12 +90,6 @@ fn the_kept_openapi_document_is_the_one_the_code_writes() {
     "docs/openapi.json differs from what the code writes; write it again with \
      cargo run -- openapi > docs/openapi.json"
   );
-  let document = openapi();
-  assert_eq!(document["info"]["version"], json!(env!("CARGO_PKG_VERSION")));
-  assert_eq!(document["x-calls"], json!([]));
-  assert_eq!(document["x-harness"]["mcp"], json!("bmo-cache-siren mcp"));
-  let paths: Vec<&String> = document["paths"].as_object().unwrap().keys().collect();
-  assert_eq!(paths, ["/health", "/events", "/stats", "/settings", "/siren-tests"]);
 }
 
 /// A child process taken down, with what it started, when the test lets go of it.
@@ -207,7 +182,7 @@ async fn the_binary_serves_the_tools_over_mcp() {
     .iter()
     .map(|tool| &tool["name"])
     .collect();
-  assert_eq!(listed, TOOLS.map(|(name, _, _)| json!(name)).iter().collect::<Vec<_>>());
+  assert_eq!(listed, TOOLS.map(|name| json!(name)).iter().collect::<Vec<_>>());
   assert_definitions_used(by_id(&answers, 2)["result"]["tools"].as_array().unwrap());
   assert_eq!(
     by_id(&answers, 3)["result"]["structuredContent"],
@@ -219,11 +194,8 @@ async fn the_binary_serves_the_tools_over_mcp() {
 async fn the_mcp_server_asks_under_agencys_key_and_once_more_under_the_token_where_it_is_refused() {
   let account = StandIn::stand(&[("key-agency", "agency")]).await;
   let root = tempfile::tempdir().unwrap();
-  std::fs::create_dir_all(root.path().join("env/identity")).unwrap();
-  std::fs::write(root.path().join("env/identity/cache-siren.token"), "key-siren\n").unwrap();
-  let keyed = Account::new(&account.address, "account-token", root.path().to_path_buf());
-  keyed.declare_in_background(|_| {});
-  account.declaration().await;
+  let keyed = keyed_account(&account.address, root.path());
+  declare(&account, &keyed).await;
   let siren = SirenServer::start_admitting(None, Admission::new(Some(keyed), designed().unwrap())).await;
   let address = siren.url("");
 

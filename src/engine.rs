@@ -58,15 +58,6 @@ pub trait AlertHook: Send + Sync {
   fn alert(&self, alert: &Alert, armed: bool) -> Option<bool>;
 }
 
-/// The hook of an engine that raises every alert and sounds none.
-pub struct Silent;
-
-impl AlertHook for Silent {
-  fn alert(&self, _alert: &Alert, _armed: bool) -> Option<bool> {
-    Some(false)
-  }
-}
-
 /// Why a request was refused, with the code the route answers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Refusal {

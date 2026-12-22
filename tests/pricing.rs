@@ -1,50 +1,12 @@
 //! What a request costs: a listed Claude model at its rates, a Claude model the table lacks unpriced, a
 //! local backend only where the line names it, and a line with no model without one.
 
-use std::sync::{Arc, Mutex};
-
 use cache_siren::siren::spoken;
 use cache_siren::wire::Usage;
-use cache_siren::{Alert, AlertHook, Backend, Config, DataDir, Engine, Kind, Level, Log, Origin};
+use cache_siren::{Backend, Kind, Level};
 use serde_json::{Value, json};
 
-#[derive(Default)]
-struct Recorded(Mutex<Vec<Alert>>);
-
-impl AlertHook for Recorded {
-  fn alert(&self, alert: &Alert, armed: bool) -> Option<bool> {
-    self.0.lock().unwrap().push(alert.clone());
-    Some(armed)
-  }
-}
-
-struct Fixture {
-  dir: tempfile::TempDir,
-  engine: Engine,
-  alerts: Arc<Recorded>,
-}
-
-fn fixture() -> Fixture {
-  let dir = tempfile::tempdir().unwrap();
-  let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
-  let alerts = Arc::new(Recorded::default());
-  let engine =
-    Engine::new(Config::defaults(dir.path()), DataDir::new(dir.path()), log, alerts.clone()).unwrap();
-  Fixture {
-    dir,
-    engine,
-    alerts,
-  }
-}
-
-fn origin() -> Origin {
-  Origin {
-    sid: "s1".into(),
-    project: "app".into(),
-    is_agent: false,
-    parent: None,
-  }
-}
+use crate::support::{Fixture, fixture, origin};
 
 fn request(id: &str, model: Option<&str>, backend: Option<&str>, input: u64) -> Value {
   let mut message = json!({"id": id, "content": [],
@@ -61,7 +23,7 @@ fn request(id: &str, model: Option<&str>, backend: Option<&str>, input: u64) -> 
 }
 
 fn read(fixture: &Fixture, line: Value) -> Usage {
-  fixture.engine.handle(&line, &origin()).expect("the line makes a Usage")
+  fixture.engine.handle(&line, &origin("s1")).expect("the line makes a Usage")
 }
 
 fn log_text(fixture: &Fixture) -> String {
@@ -108,14 +70,11 @@ fn a_model_that_is_not_claude_is_local_only_where_the_line_says_so() {
     (Backend::Unknown, None, true, Level::Red)
   );
 
-  let other = DataDir::new(fixture.dir.path().join("other"));
-  let log = Arc::new(Log::new(other.log(), true));
-  let engine =
-    Engine::new(Config::defaults(fixture.dir.path()), other, log, Arc::new(Recorded::default())).unwrap();
-  engine.handle(&request("m1", Some("qwen-local"), Some("local"), 100), &origin());
-  let named = engine
-    .handle(&request("m2", Some("qwen-local"), Some("local"), 150_000), &origin())
-    .unwrap();
+  let other = self::fixture();
+  other
+    .engine
+    .handle(&request("m1", Some("qwen-local"), Some("local"), 100), &origin("s1"));
+  let named = read(&other, request("m2", Some("qwen-local"), Some("local"), 150_000));
   assert_eq!(
     (named.backend, named.cost_usd, named.unpriced, named.level),
     (Backend::Local, Some(0.0), false, Level::Yellow),

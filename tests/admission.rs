@@ -4,10 +4,11 @@
 
 use crate::siren_server::SirenServer;
 use crate::siren_server::account::Account as StandIn;
+use crate::support::{declare, keyed_account};
 
 use axum::http::Method;
 use bmo_chain::opens_to_anyone;
-use cache_siren::admission::{Account, Admission, designed, need_of};
+use cache_siren::admission::{Admission, designed, need_of};
 use serde_json::{Value, json};
 
 const OBJECT_RELATIONS: [&str; 6] = ["owner", "editor", "viewer", "member", "admin", "act_for"];
@@ -16,14 +17,11 @@ const KIND_RELATIONS: [&str; 4] = ["viewer", "editor", "member", "act_for"];
 /// The siren admitting by the account service at `address`, whose key is stored in `root`.
 fn admitting(address: &str, root: &std::path::Path) -> Admission {
   // The unit's key stands before the service starts, as the identity step makes it.
-  std::fs::create_dir_all(root.join("env/identity")).unwrap();
-  std::fs::write(root.join("env/identity/cache-siren.token"), "key-siren\n").unwrap();
-
-  Admission::new(Some(Account::new(address, "account-token", root.to_path_buf())), designed().unwrap())
+  Admission::new(Some(keyed_account(address, root)), designed().unwrap())
 }
 
 async fn status(server: &SirenServer, path: &str, bearer: Option<&str>) -> (u16, Value) {
-  let mut request = reqwest::Client::new().get(server.url(path));
+  let mut request = server.bare(path);
   if let Some(bearer) = bearer {
     request = request.bearer_auth(bearer);
   }
@@ -97,10 +95,7 @@ fn every_api_route_but_the_siren_tests_asks_an_object_the_lines_give_to_someone(
 async fn the_siren_declares_its_relations_under_its_key() {
   let account = StandIn::stand(&[]).await;
   let root = tempfile::tempdir().unwrap();
-  std::fs::create_dir_all(root.path().join("env/identity")).unwrap();
-  std::fs::write(root.path().join("env/identity/cache-siren.token"), "key-siren\n").unwrap();
-  Account::new(&account.address, "account-token", root.path().to_path_buf()).declare_in_background(|_| {});
-  let declared = account.declaration().await;
+  let declared = declare(&account, &keyed_account(&account.address, root.path())).await;
   assert_eq!(declared.key, "key-siren");
   assert_eq!(declared.bearer, "Bearer account-token");
   let own: Vec<Value> = designed()
@@ -118,7 +113,7 @@ async fn a_key_is_admitted_by_the_relation_its_unit_declared_and_refused_without
   let root = tempfile::tempdir().unwrap();
   let server = SirenServer::start_admitting(None, admitting(&account.address, root.path())).await;
   // The relations are declared as the siren starts; a declaration made by hand stands in for that here.
-  declare(&account, root.path()).await;
+  declare(&account, &keyed_account(&account.address, root.path())).await;
 
   assert_eq!(
     status(&server, "/stats", Some("key-web")).await.0,
@@ -165,21 +160,13 @@ async fn a_key_is_admitted_by_the_relation_its_unit_declared_and_refused_without
   );
 }
 
-/// The relations the siren declares, sent to the stand-in as the siren sends them under its key.
-async fn declare(account: &StandIn, root: &std::path::Path) {
-  std::fs::create_dir_all(root.join("env/identity")).unwrap();
-  std::fs::write(root.join("env/identity/cache-siren.token"), "key-siren\n").unwrap();
-  Account::new(&account.address, "account-token", root.to_path_buf()).declare_in_background(|_| {});
-  account.declaration().await;
-}
-
 #[tokio::test]
 async fn the_token_and_the_pages_need_no_account_service() {
   let account = StandIn::stand(&[]).await;
   let root = tempfile::tempdir().unwrap();
   let server = SirenServer::start_admitting(None, admitting(&account.address, root.path())).await;
   assert_eq!(status(&server, "/stats", Some("test-token")).await.0, 200);
-  let page = reqwest::get(server.url("/")).await.unwrap();
+  let page = server.bare("/").send().await.unwrap();
   assert_eq!(page.status(), 200, "the page opens from the siren's own line");
   assert_eq!(account.checks(), Vec::<Value>::new());
 }

@@ -39,7 +39,8 @@ service, which it declares its relations to and asks whom a key belongs to.
 - `web/`: the live page and the demo page the daemon serves.
 - `macos/`: the Swift overlay app and its build script.
 - `deploy/`: the systemd user unit and the launchd files, with install-time placeholders.
-- `tests/`: every Rust test; `tests/siren_server/` is the in-process server the route tests start.
+- `tests/`: every Rust test; `tests/support.rs` is the setup several files share and `tests/siren_server/` the
+  in-process server the route tests start.
 - `docs/`: `api.md`, `openapi.json`, `configuration.md`, `porting.md`.
 - `PERSONAL-DATA.md`: the personal data no file may hold, the values it allows and the check that holds
   the rule (the testbed's `personal-data` check).
@@ -50,7 +51,7 @@ service, which it declares its relations to and asks whom a key belongs to.
 - **A document is optional.** Where one is written, it states concise structural facts and goals only, as
   "feature A works through B"; an existing one that says far more may be cut down to that.
 - The daemon is built only from registry crates: no crate from a path, from git or of another `bmo-*`
-  repository. `Cargo.toml` lists them and a test holds the list.
+  repository but `bmo-chain`. `Cargo.toml` lists them.
 - No Korean in any file of the checkout: code, comments, strings, tests, scripts, pages, deploy files,
   documents and root files alike; a test walks the whole checkout and enforces it. The README's
   translations at the root (`README.ko.md` and its siblings) are the one exception.

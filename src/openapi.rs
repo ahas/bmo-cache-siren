@@ -202,7 +202,7 @@ fn routes(generator: &mut SchemaGenerator) -> Vec<Route> {
 }
 
 /// The OpenAPI document.
-pub fn openapi() -> Value {
+fn openapi() -> Value {
   let mut generator = generator(SCHEMAS);
   let mut paths = Map::new();
   for route in routes(&mut generator) {

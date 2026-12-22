@@ -3,21 +3,13 @@
 //! event reaches the event log, from which a new engine restores its window and its numbering.
 
 use std::fs;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use cache_siren::wire::{Happening, Usage};
-use cache_siren::{Alert, AlertHook, Config, DataDir, Engine, Kind, Level, Log, Silent, load_window};
+use cache_siren::{Config, DataDir, Engine, Kind, Level, Log, load_window};
 use serde_json::json;
 
-#[derive(Default)]
-struct Recorded(Mutex<Vec<Alert>>);
-
-impl AlertHook for Recorded {
-  fn alert(&self, alert: &Alert, armed: bool) -> Option<bool> {
-    self.0.lock().unwrap().push(alert.clone());
-    Some(armed)
-  }
-}
+use crate::support::{Recorded, Silent};
 
 fn request(id: &str, ts: &str, input: u64, read: u64) -> String {
   json!({

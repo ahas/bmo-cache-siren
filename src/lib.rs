@@ -30,11 +30,11 @@ pub mod token;
 mod transcript;
 pub mod wire;
 
-pub use attribution::{Cause, Flags, Kind, Request, attribute};
+pub use attribution::{Cause, Flags, Kind, Request};
 pub use burst::{Burst, Recent, burst_summary};
 pub use config::{Config, load_config};
 pub use data_dir::DataDir;
-pub use engine::{Alert, AlertHook, Engine, Silent, load_window};
+pub use engine::{Alert, AlertHook, Engine, load_window};
 pub use level::Level;
 pub use log::Log;
 pub use models::Backend;

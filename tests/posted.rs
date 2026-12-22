@@ -2,24 +2,12 @@
 //! session; and the event log's broken lines cost nothing.
 
 use std::fs;
-use std::sync::Arc;
 
 use cache_siren::wire::{Happening, NewUsage};
-use cache_siren::{Backend, Config, DataDir, Engine, Kind, Level, Log, Silent, load_window};
+use cache_siren::{Backend, Kind, Level, load_window};
 use serde_json::json;
 
-struct Fixture {
-  _dir: tempfile::TempDir,
-  engine: Engine,
-}
-
-fn fixture() -> Fixture {
-  let dir = tempfile::tempdir().unwrap();
-  let log = Arc::new(Log::new(dir.path().join("cache-siren.log"), true));
-  let engine =
-    Engine::new(Config::defaults(dir.path()), DataDir::new(dir.path()), log, Arc::new(Silent)).unwrap();
-  Fixture { _dir: dir, engine }
-}
+use crate::support::fixture;
 
 fn usage(harness: &str, model: &str, new: u64, cached: u64, at: i64) -> NewUsage {
   NewUsage {
@@ -36,7 +24,8 @@ fn usage(harness: &str, model: &str, new: u64, cached: u64, at: i64) -> NewUsage
 
 #[test]
 fn a_session_starts_then_reads_warm_and_goes_cold() {
-  let engine = fixture().engine;
+  let fixture = fixture();
+  let engine = &fixture.engine;
   let post = |body: NewUsage| {
     let usage = engine.posted(body).unwrap();
     engine.record_usage(usage.clone(), false);
@@ -71,7 +60,8 @@ fn a_session_starts_then_reads_warm_and_goes_cold() {
 
 #[test]
 fn the_split_and_the_backend_follow_what_was_posted() {
-  let engine = fixture().engine;
+  let fixture = fixture();
+  let engine = &fixture.engine;
   let mut body = usage("openrouter", "vendor/model", 30, 30, 1);
   body.cache_write_token_count = Some(20);
   body.output_token_count = Some(4);
@@ -83,29 +73,21 @@ fn the_split_and_the_backend_follow_what_was_posted() {
   assert_eq!((posted.backend, posted.context_token_count), (Backend::Openrouter, 60));
 
   let anthropic = engine.posted(usage("", "claude-opus-5", 1_000_000, 0, 1)).unwrap();
-  assert_eq!(
-    (anthropic.backend, anthropic.cost_usd),
-    (Backend::Anthropic, Some(5.0)),
-    "priced by the model"
-  );
+  assert_eq!(anthropic.backend, Backend::Anthropic, "the backend is read off the model");
   let first = engine.posted(usage("", "qwen-local", 10, 0, 1)).unwrap();
   engine.record_usage(first, false);
   let unnamed = engine.posted(usage("", "qwen-local", 200_000, 0, 2)).unwrap();
   assert_eq!(
-    (unnamed.kind, unnamed.backend, unnamed.level, unnamed.cost_usd, unnamed.unpriced),
-    (Kind::Cold, Backend::Unknown, Level::Red, None, true),
-    "no backend is named, so no cost and no cap"
-  );
-  let unlisted = engine.posted(usage("", "claude-x", 1_000, 0, 1)).unwrap();
-  assert_eq!(
-    (unlisted.backend, unlisted.cost_usd, unlisted.unpriced, unlisted.model_name.as_deref()),
-    (Backend::Anthropic, None, true, Some("claude-x"))
+    (unnamed.kind, unnamed.backend, unnamed.level),
+    (Kind::Cold, Backend::Unknown, Level::Red),
+    "no backend is named, so no cap"
   );
 }
 
 #[test]
 fn a_body_breaking_a_rule_is_refused_by_its_field() {
-  let engine = fixture().engine;
+  let fixture = fixture();
+  let engine = &fixture.engine;
   let mut over = usage("codex", "m", 10, 0, 1);
   over.cache_write_token_count = Some(11);
   assert_eq!(engine.posted(over).unwrap_err(), "cacheWriteTokenCount must be at most newTokenCount");
@@ -139,7 +121,7 @@ fn the_newest_events_survive_broken_lines() {
 #[test]
 fn a_prune_that_meets_a_line_that_is_no_event_stops_naming_it_and_leaves_the_file() {
   let fixture = fixture();
-  let path = fixture._dir.path().join("events.jsonl");
+  let path = fixture.dir.path().join("events.jsonl");
   let settings = json!({"armed": true, "ttlMs": 1000, "threshold": 1});
   let event =
     |id: i64| json!({"id": id, "at": id, "kind": "settings.changed", "data": settings}).to_string();

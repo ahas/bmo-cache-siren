@@ -65,9 +65,6 @@ async fn failures_answer_in_the_common_error_shape() {
   assert_eq!((status, body["code"].as_str()), (404, Some("no-route")));
   let (status, body) = siren.call(Method::DELETE, "/settings", None).await;
   assert_eq!((status, body["code"].as_str()), (404, Some("no-route")), "a method no route answers");
-  let too_large = siren.request(Method::POST, "/events").body(vec![b' '; 65_537]).send().await.unwrap();
-  assert_eq!(too_large.status(), 413);
-  assert_eq!(too_large.json::<Value>().await.unwrap()["code"], "too-large");
   let (status, body) = siren.get("/events?after=many").await;
   assert_eq!((status, body["code"].as_str()), (400, Some("bad-request")));
   assert_eq!(body.as_object().unwrap().len(), 2, "exactly code and error: {body}");
@@ -75,6 +72,11 @@ async fn failures_answer_in_the_common_error_shape() {
   let (status, health) = siren.get("/health").await;
   assert_eq!(status, 200);
   assert_eq!(health, json!({"ready": true, "reason": null, "version": cache_siren::VERSION}));
+
+  // Last: the server answers without reading this body, so its connection may close under a later request.
+  let too_large = siren.request(Method::POST, "/events").body(vec![b' '; 65_537]).send().await.unwrap();
+  assert_eq!(too_large.status(), 413);
+  assert_eq!(too_large.json::<Value>().await.unwrap()["code"], "too-large");
 }
 
 #[tokio::test]

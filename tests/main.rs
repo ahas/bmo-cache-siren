@@ -2,6 +2,7 @@
 //! module of it, sharing the process.
 
 mod siren_server;
+mod support;
 
 mod account_settings;
 mod admission;
@@ -9,7 +10,6 @@ mod api;
 mod attribute;
 mod burst;
 mod classify;
-mod cli_fmt;
 mod guards;
 mod plugin;
 mod posted;

@@ -200,7 +200,7 @@ pub fn tools() -> Vec<SirenTool> {
 
 /// The generator every tool schema and the OpenAPI document are written with: JSON Schema 2020-12, read as
 /// a caller sends it, definitions kept at `definitions_path`.
-pub fn generator(definitions_path: &'static str) -> SchemaGenerator {
+pub(crate) fn generator(definitions_path: &'static str) -> SchemaGenerator {
   SchemaSettings::draft2020_12()
     .for_deserialize()
     .with(|settings| {
