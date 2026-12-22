@@ -78,7 +78,7 @@ bmo-cache-siren restart           # launchd on macOS, systemd --user elsewhere
 bmo-cache-siren log 50
 ```
 
-동사들은 데몬의 설정 파일이 지정한 루프백 포트(설정 파일이 없으면 9022), 또는 `CACHE_SIREN_ADDRESS`가
+동사들은 데몬의 설정 파일이 지정한 루프백 포트(설정 파일이 없으면 9022)의 데몬, 또는 `CACHE_SIREN_ADDRESS`가
 지정한 주소의 데몬에 데이터 디렉터리의 토큰
 파일에 든 토큰으로 요청합니다. `--json`을 주면 API의 응답을 그대로 출력합니다.
 

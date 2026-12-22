@@ -350,9 +350,10 @@ async fn change_settings(State(app): Shared, headers: HeaderMap, body: Body) -> 
     .log()
     .info("settings changed", serde_json::json!({"changed": changed, "config": app.config_path}));
   if let Err(why) = persist_config(&app.config_path, &changed) {
-    engine
-      .log()
-      .error("settings persist failed", serde_json::json!({"err": why.to_string(), "config": app.config_path}));
+    engine.log().error(
+      "settings persist failed",
+      serde_json::json!({"err": why.to_string(), "config": app.config_path}),
+    );
     return refused(
       StatusCode::INTERNAL_SERVER_ERROR,
       "failed",

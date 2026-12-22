@@ -81,7 +81,8 @@ bmo-cache-siren log 50
 ```
 
 The verbs ask the daemon on the loopback port its config file names (9022 where no config file stands),
-or at the address `CACHE_SIREN_ADDRESS` names, with the token in the data directory's token file; `--json` prints the API's answer as it is.
+or at the address `CACHE_SIREN_ADDRESS` names, with the token in the data directory's token file;
+`--json` prints the API's answer as it is.
 
 The overlay is dragged from anywhere, resized from the bottom-right corner, and a click on a row opens
 its detail; the header's `—` hides it until the next `bmo-cache-siren restart`. The `local` button

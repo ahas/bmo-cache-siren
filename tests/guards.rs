@@ -31,8 +31,8 @@ const BASE_LIBRARY_PATH: &str = "../../base/chat/chain";
 /// The crates only the tests use.
 const DEV_DEPENDENCIES: [&str; 1] = ["toml"];
 
-/// Folders holding version control, build output and installed packages, not files of the repository.
-const UNGUARDED_DIRS: [&str; 5] = [".git", "target", "dist", ".build", "node_modules"];
+/// Folders holding version control, build output, not files of the repository.
+const UNGUARDED_DIRS: [&str; 4] = [".git", "target", "dist", ".build"];
 
 /// Hangul Jamo, Compatibility Jamo, Jamo Extended-A, Syllables and Jamo Extended-B, by code point.
 const HANGUL: [(u32, u32); 5] =
