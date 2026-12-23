@@ -4,6 +4,7 @@
 
 pub mod account_settings;
 pub mod admission;
+pub mod attach;
 mod attribution;
 pub mod background;
 mod burst;

@@ -14,7 +14,7 @@ personal_data_allowed = ["dev@ahas.io"]
 korean_ledger = "korean-ledger.json"
 # The siren builds on no other repository's library but the base one of the account service's client: every other
 # crate it names comes from the registry.
-base_libraries = ["bmo-chain"]
+base_libraries = ["bmo-app-attach", "bmo-chain"]
 
 # The repository whose root holds the shared versions the manifests and the lock hold to.
 [check.shared_versions]

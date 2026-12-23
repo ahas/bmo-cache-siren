@@ -2,12 +2,15 @@
 //! of a unit, whose relation the account service answers. Where the siren's own lines give a route to
 //! everyone, as they give the pages, it is opened from them with no one asked.
 
+use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::http::Method;
 use bmo_chain::{Chain, Designed, identity_key, opens_to_anyone, read_designed};
+
+use crate::attach;
 
 use crate::config::Config;
 use crate::paths::home;
@@ -44,6 +47,8 @@ pub fn platform_data_root(configured: &str) -> PathBuf {
 #[derive(Clone)]
 pub struct Account {
   chain: Chain,
+  address: String,
+  token: String,
   data_root: PathBuf,
 }
 
@@ -52,6 +57,8 @@ impl Account {
     Self {
       chain: Chain::new(address, token, NAMESPACE, ASK_WAIT)
         .keyed(identity_key(&data_root, NAMESPACE).ok()),
+      address: address.to_owned(),
+      token: token.to_owned(),
       data_root,
     }
   }
@@ -73,6 +80,21 @@ impl Account {
       return Err(format!("the account service's token {file} is empty"));
     }
     Ok(Some(Self::new(address, token.trim(), platform_data_root(&config.platform_data_root))))
+  }
+
+  /// The attachment of a siren listening at `listening`, stated in the background; a failure is returned once to
+  /// `said`.
+  pub fn attach_in_background(&self, listening: SocketAddr, said: impl Fn(String) + Send + 'static) {
+    let account = self.clone();
+    tokio::spawn(async move {
+      let stated = match identity_key(&account.data_root, NAMESPACE) {
+        Ok(key) => attach::announce(&account.address, &account.token, &key, listening, DECLARE_PAUSE).await,
+        Err(why) => Err(why),
+      };
+      if let Err(why) = stated {
+        said(format!("the attachment was not stated: {why}"));
+      }
+    });
   }
 
   /// The siren's declaration made in the background: its key read from the platform's data root, the relations

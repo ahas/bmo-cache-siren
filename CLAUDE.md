@@ -8,8 +8,8 @@ service, which it declares its relations to and asks whom a key belongs to.
 ## Principles
 
 - **It runs on its own.** The siren builds, tests and runs from this checkout alone, with no context
-  from any other repository: no crate, file or setting of another repository is read but the base library
-  `bmo-chain`, the account service's client.
+  from any other repository: no crate, file or setting of another repository is read but the base libraries
+  `bmo-chain`, the account service's client, and `bmo-app-attach`, which states the attachment.
 - **Only documented APIs.** Other services and harnesses meet it only through the routes, the client
   and the MCP tools `docs/api.md` states; it calls no other service but the account service.
 - **It knows no caller.** No route, field, tool or document names a caller, and no code branches on one; only
@@ -51,7 +51,7 @@ service, which it declares its relations to and asks whom a key belongs to.
 - **A document is optional.** Where one is written, it states concise structural facts and goals only, as
   "feature A works through B"; an existing one that says far more may be cut down to that.
 - The daemon is built only from registry crates: no crate from a path, from git or of another `bmo-*`
-  repository but `bmo-chain`. `Cargo.toml` lists them.
+  repository but `bmo-chain` and `bmo-app-attach`. `Cargo.toml` lists them.
 - No Korean in any file of the checkout: code, comments, strings, tests, scripts, pages, deploy files,
   documents and root files alike; a test walks the whole checkout and enforces it. The README's
   translations at the root (`README.ko.md` and its siblings) are the one exception.

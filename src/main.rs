@@ -388,6 +388,12 @@ fn run(serve: Serve, reach: &Reach) -> ExitCode {
     }
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     log.info("listening", json!({"addr": format!("127.0.0.1:{port}")}));
+    if let Some(account) = &account {
+      let told = log.clone();
+      account.attach_in_background(listener.local_addr()?, move |line| {
+        told.info("attachment", json!({"said": line}))
+      });
+    }
     // A stop ends the open streams, then waits for the answers under way to finish.
     let stop = async move {
       stopped().await;

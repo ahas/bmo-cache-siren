@@ -48,3 +48,17 @@ why = "A harness widens or narrows the siren with the settings tool."
 # no relation: nobody calls POST /siren-tests under a key; it takes the siren's token alone until a unit is given editor on `cache-siren/siren:*`.
 # no relation: the daemon binds the loopback alone and the overlay app is the account's own process, so neither is a call between units.
 # no relation: the siren's standing line in every agent's brain is declared by the brain's holder verb at deploy, the brain's own.
+
+# What the core gives this service today, asked for by itself (bmo-app-sdk's docs/attach.md).
+
+[[relation]]
+subject = "service:cache-siren"
+relation = "member"
+object = "web/account-service:root"
+why = "cache-siren calls the account service under its own key"
+
+[[relation]]
+subject = "service:cache-siren"
+relation = "editor"
+object = "brain/declaration:*"
+why = "The cache-siren unit declares and withdraws its own standing set in every agent's brain; a key stands for its own unit's set alone."

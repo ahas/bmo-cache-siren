@@ -35,6 +35,11 @@ fn every_line_stands_inside_the_sirens_namespace_with_a_subject_the_account_serv
   let lines = designed().expect("the relations read");
   assert!(!lines.is_empty());
   for line in &lines {
+    // What it asks on another's object the account service judges (bmo-app-sdk's docs/attach.md).
+    if !line.object.starts_with("cache-siren/") {
+      assert_eq!(line.subject, "service:cache-siren", "{}", line.object);
+      continue;
+    }
     assert!(line.object.starts_with("cache-siren/"), "{} is outside the namespace", line.object);
     assert!(!line.why.trim().is_empty(), "{} has no why", line.object);
     assert!(OBJECT_RELATIONS.contains(&line.relation.as_str()), "{} is no relation", line.relation);

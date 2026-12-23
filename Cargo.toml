@@ -21,6 +21,8 @@ path = "src/main.rs"
 
 [dependencies]
 axum = { version = "0.8.9", features = ["macros", "multipart", "ws"] }
+# The client the service states its attachment through.
+bmo-app-attach = { path = "../../base/app-sdk/crates/attach" }
 # The account service's client: the relations this siren declares and the keys of the units that call it.
 bmo-chain = { path = "../../base/chat/chain" }
 chrono = "0.4.45"
