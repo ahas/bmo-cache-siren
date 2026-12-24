@@ -1,0 +1,78 @@
+{
+  "cache-siren": {
+    "error": {
+      "load_failed": "无法加载警报。",
+      "unreachable": "缓存警报无响应。"
+    },
+    "aria": {
+      "agent_filter": "智能体筛选",
+      "kind_filter": "类型筛选",
+      "model_filter": "模型筛选",
+      "request_filter": "请求筛选"
+    },
+    "label": {
+      "all_models": "全部模型",
+      "cache_share": "缓存复用率",
+      "cache_tokens_of": "缓存 {tokens}",
+      "cause_deploy": "部署",
+      "cause_launch": "启动线变更",
+      "cause_reload": "文档重新加载",
+      "chat_session": "{title} {agent}",
+      "cold_requests": "重新预填充的请求",
+      "filter": "筛选",
+      "filter_count": "筛选 {n}",
+      "kind_burst": "突发",
+      "kind_cmd": "命令",
+      "kind_cold": "重新预填充",
+      "kind_compact": "压缩",
+      "kind_error": "错误",
+      "kind_growth": "新 token 激增",
+      "kind_notice": "通知",
+      "kind_quota": "配额",
+      "kind_refusal": "模型切换",
+      "kind_request": "请求",
+      "kind_start": "首次请求",
+      "kind_warm": "缓存",
+      "last_request": "最后一次请求",
+      "minute_tokens": "{tokens} 新 token",
+      "moving_sessions": "30 分钟内活跃的会话",
+      "new_tokens": "最近 1 分钟新 token",
+      "new_tokens_of": "新 {tokens}",
+      "no_known_cause": "无记录的原因",
+      "note_burst": "{seconds} 秒内请求 {count} 次",
+      "note_compact": "压缩",
+      "note_effort_model": "模型·强度变更",
+      "note_image": "图片",
+      "note_model_switch": "模型切换",
+      "note_prefix_changed": "前缀变更",
+      "note_session_start": "会话首次请求",
+      "note_tool_search": "工具搜索",
+      "note_ttl_expired": "缓存 TTL 过期",
+      "note_unknown": "未知",
+      "note_usage_unavailable": "未提供用量",
+      "sirens": "已触发的警报",
+      "unnamed": "其他",
+      "window_last": "统计开始与最后一次请求",
+      "window_since": "统计开始",
+      "count": "{n}个",
+      "all": "全部",
+      "mode_registered": "注册模型"
+    },
+    "message": {
+      "thresholds_armed": "最近 10 分钟，每分钟新 token · 新 token 达 {threshold} 时报警 · 缓存有效期 {minutes} 分钟 · 报警已开启",
+      "thresholds_quiet": "最近 10 分钟，每分钟新 token · 新 token 达 {threshold} 时报警 · 缓存有效期 {minutes} 分钟 · 报警已关闭"
+    },
+    "status": {
+      "end": "结束",
+      "figures_loading": "正在加载数据…",
+      "more_loading": "正在加载更多…",
+      "no_matching": "没有符合条件的请求",
+      "no_requests": "无请求",
+      "requests_loading": "正在加载最近的请求…"
+    },
+    "title": {
+      "recent_requests": "最近的请求"
+    },
+    "screen": "缓存警报"
+  }
+}

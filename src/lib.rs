@@ -12,6 +12,7 @@ pub mod cli;
 pub mod client;
 mod clock;
 pub mod config;
+pub mod console;
 mod data_dir;
 mod engine;
 mod files;

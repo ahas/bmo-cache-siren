@@ -29,6 +29,12 @@ relation = "viewer"
 object = "cache-siren/settings:*"
 why = "The console reads the settings for its warning line and its chart's scale."
 
+[[relation]]
+subject = "service:web"
+relation = "editor"
+object = "cache-siren/console:root"
+why = "The console is the unit whose screens the console face guards; no other unit holds this."
+
 # Agency's processes: a runner posts the usage of a request, and a harness's MCP tools read the stats and the events
 # and widen or narrow the siren.
 [[relation]]

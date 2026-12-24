@@ -9,7 +9,8 @@ service, which it declares its relations to and asks whom a key belongs to.
 
 - **It runs on its own.** The siren builds, tests and runs from this checkout alone, with no context
   from any other repository: no crate, file or setting of another repository is read but the base libraries
-  `bmo-chain`, the account service's client, and `bmo-app-attach`, which states the attachment.
+  `bmo-chain`, the account service's client, `bmo-app-attach`, which states the attachment, and
+  `bmo-console-face` with `bmo-ui`, which the console bundle stands on.
 - **Only documented APIs.** Other services and harnesses meet it only through the routes, the client
   and the MCP tools `docs/api.md` states; it calls no other service but the account service.
 - **It knows no caller.** No route, field, tool or document names a caller, and no code branches on one; only
@@ -37,6 +38,7 @@ service, which it declares its relations to and asks whom a key belongs to.
   - `files.rs`: the atomic file replace; `text.rs`: the text helpers.
 - `skills/bmo-cache-siren/`: the harness plugin's skill.
 - `web/`: the live page and the demo page the daemon serves.
+- `client/`: the console bundle the daemon serves: the siren screen.
 - `macos/`: the Swift overlay app and its build script.
 - `deploy/`: the systemd user unit and the launchd files, with install-time placeholders.
 - `tests/`: every Rust test; `tests/support.rs` is the setup several files share and `tests/siren_server/` the
@@ -51,10 +53,11 @@ service, which it declares its relations to and asks whom a key belongs to.
 - **A document is optional.** Where one is written, it states concise structural facts and goals only, as
   "feature A works through B"; an existing one that says far more may be cut down to that.
 - The daemon is built only from registry crates: no crate from a path, from git or of another `bmo-*`
-  repository but `bmo-chain` and `bmo-app-attach`. `Cargo.toml` lists them.
+  repository but `bmo-chain`, `bmo-app-attach` and `bmo-console-face`. `Cargo.toml` lists them.
 - No Korean in any file of the checkout: code, comments, strings, tests, scripts, pages, deploy files,
   documents and root files alike; a test walks the whole checkout and enforces it. The README's
-  translations at the root (`README.ko.md` and its siblings) are the one exception.
+  translations at the root (`README.ko.md` and its siblings) and the console bundle's Korean words
+  (`client/i18n/ko.json`) are the exceptions.
 - Rust tests live in `tests/`, one test target, `tests/main.rs`, each file of tests a module of it (bmo-chat's
   `docs/conventions.md`, 「Rust builds」). Check and test through the
   testbed, which runs Cargo in the build directory every checkout shares. No Rust static step is declared

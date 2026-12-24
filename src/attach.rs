@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
-use bmo_app_attach::{Account, Offer};
+use bmo_app_attach::{Account, Offer, Section, SectionDefault};
 
 /// The attachment, whole.
 pub fn offer() -> Offer {
@@ -13,7 +13,13 @@ pub fn offer() -> Offer {
     icon: "i-material-symbols-notifications-active-outline".to_owned(),
     links: Vec::new(),
     fills: Vec::new(),
-    section: None,
+    // The console asks this section of whoever opens the screen.
+    section: Some(Section {
+      id: "siren".to_owned(),
+      default: SectionDefault::None,
+      writes: false,
+      open: Vec::new(),
+    }),
     removal: None,
     words: BTreeMap::new(),
   }

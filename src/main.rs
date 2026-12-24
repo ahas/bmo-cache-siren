@@ -11,6 +11,7 @@ use cache_siren::account_settings;
 use cache_siren::admission::{Account, Admission, designed, platform_data_root};
 use cache_siren::background;
 use cache_siren::cli;
+use cache_siren::console;
 use cache_siren::client::SirenClient;
 use cache_siren::config::{DEFAULT_PORT, peek_config};
 use cache_siren::paths::default_data_dir;
@@ -377,6 +378,14 @@ fn run(serve: Serve, reach: &Reach) -> ExitCode {
       Vec::new()
     }),
   );
+  // The bundle stands in the release beside the pages; without it the daemon serves everything else.
+  let face = match console::face(&root.join("client/dist"), &token, &admission) {
+    Ok(face) => Some(face),
+    Err(why) => {
+      log.error("the console face is not served", json!({"err": why.to_string()}));
+      None
+    }
+  };
   let app = Arc::new(App::new(engine.clone(), web_dir, config_path, token, admission));
   let stopping = app.clone();
   let runtime = tokio::runtime::Runtime::new().expect("a runtime");
@@ -399,7 +408,11 @@ fn run(serve: Serve, reach: &Reach) -> ExitCode {
       stopped().await;
       stopping.stop();
     };
-    axum::serve(listener, router(app)).with_graceful_shutdown(stop).await
+    let routes = match &face {
+      Some(face) => router(app).merge(face.router()),
+      None => router(app),
+    };
+    axum::serve(listener, routes).with_graceful_shutdown(stop).await
   });
   engine.save();
   match served {

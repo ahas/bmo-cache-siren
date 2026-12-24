@@ -1,0 +1,78 @@
+{
+  "cache-siren": {
+    "error": {
+      "load_failed": "Couldn't load the siren.",
+      "unreachable": "The cache siren isn't responding."
+    },
+    "aria": {
+      "agent_filter": "Agent filter",
+      "kind_filter": "Kind filter",
+      "model_filter": "Model filter",
+      "request_filter": "Request filter"
+    },
+    "label": {
+      "all_models": "All models",
+      "cache_share": "Cache reuse rate",
+      "cache_tokens_of": "Cache {tokens}",
+      "cause_deploy": "Deploy",
+      "cause_launch": "Launch line moved",
+      "cause_reload": "Document reload",
+      "chat_session": "{title} {agent}",
+      "cold_requests": "Re-prefill requests",
+      "filter": "Filter",
+      "filter_count": "Filters {n}",
+      "kind_burst": "Burst",
+      "kind_cmd": "Command",
+      "kind_cold": "Re-prefill",
+      "kind_compact": "Compaction",
+      "kind_error": "Error",
+      "kind_growth": "New-token spike",
+      "kind_notice": "Notice",
+      "kind_quota": "Quota",
+      "kind_refusal": "Model switch",
+      "kind_request": "Request",
+      "kind_start": "First request",
+      "kind_warm": "Cache",
+      "last_request": "Last request",
+      "minute_tokens": "{tokens} new tokens",
+      "moving_sessions": "Sessions active in the last 30 min",
+      "new_tokens": "New tokens in the last minute",
+      "new_tokens_of": "New {tokens}",
+      "no_known_cause": "No recorded cause",
+      "note_burst": "{count} requests in {seconds}s",
+      "note_compact": "Compaction",
+      "note_effort_model": "Model or effort changed",
+      "note_image": "Image",
+      "note_model_switch": "Model switch",
+      "note_prefix_changed": "Prefix changed",
+      "note_session_start": "First request of the session",
+      "note_tool_search": "Tool search",
+      "note_ttl_expired": "Cache TTL expired",
+      "note_unknown": "Unknown",
+      "note_usage_unavailable": "Usage not provided",
+      "sirens": "Sirens raised",
+      "unnamed": "Other",
+      "window_last": "Tally start and last request",
+      "window_since": "Tally start",
+      "count": "{n}",
+      "all": "All",
+      "mode_registered": "Registered models"
+    },
+    "message": {
+      "thresholds_armed": "Last 10 min, new tokens per minute · alarm from {threshold} new tokens · cache lifetime {minutes} min · alarm on",
+      "thresholds_quiet": "Last 10 min, new tokens per minute · alarm from {threshold} new tokens · cache lifetime {minutes} min · alarm off"
+    },
+    "status": {
+      "end": "End",
+      "figures_loading": "Loading figures…",
+      "more_loading": "Loading more…",
+      "no_matching": "No matching requests",
+      "no_requests": "No requests",
+      "requests_loading": "Loading recent requests…"
+    },
+    "title": {
+      "recent_requests": "Recent requests"
+    },
+    "screen": "Cache siren"
+  }
+}

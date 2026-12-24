@@ -20,9 +20,13 @@ name = "bmo-cache-siren"
 path = "src/main.rs"
 
 [dependencies]
+# The console face's question of whether a key is the console's is an async trait.
+async-trait = "0.1.92"
 axum = { version = "0.8.9", features = ["macros", "multipart", "ws"] }
 # The client the service states its attachment through.
 bmo-app-attach = { path = "../../base/app-sdk/crates/attach" }
+# The console face: the manifest, the bundle's files and their guard, by bmo-ui's console plugin contract.
+bmo-console-face = { path = "../../base/chat/console-face" }
 # The account service's client: the relations this siren declares and the keys of the units that call it.
 bmo-chain = { path = "../../base/chat/chain" }
 chrono = "0.4.45"

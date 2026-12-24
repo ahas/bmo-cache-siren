@@ -1,0 +1,10 @@
+{
+  "name": "cache-siren",
+  "title": "cache-siren.screen",
+  "icon": "i-material-symbols-e911-emergency-outline",
+  "screenPath": "/siren",
+  "serviceName": "cache-siren",
+  "apiPrefix": "/",
+  "sidebarSection": "administration",
+  "role": "member"
+}

@@ -11,6 +11,11 @@ build = true
 program = "cargo"
 what = "Builds the daemon; the Rust toolchain from https://rustup.rs."
 
+[[needs]]
+build = true
+program = "bun"
+what = "Builds the console bundle at every release; the Bun runtime from https://bun.sh."
+
 # The daemon's default port, preferred; the one chosen is written into its config file.
 [[port]]
 name = "cache-siren.server"
@@ -28,15 +33,3 @@ text = """
   "platform_data_root": "{{data_root}}"
 }
 """
-
-# The console reaches the daemon with the token it mints at its first start, so these lines wait until it stands. A key
-# of the console's own is taken beside it (relations.toml).
-[[line]]
-file = "env/web-console.env"
-key = "CACHE_SIREN_ADDRESS"
-value = "http://127.0.0.1:{{port.cache-siren.server}}"
-
-[[line]]
-file = "env/web-console.env"
-key = "CACHE_SIREN_TOKEN"
-value = "{{file.prefix:bmo-cache-siren/data/token}}"

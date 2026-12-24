@@ -1,4 +1,5 @@
-//! What holds for the whole checkout: no file but the README's translations holds Korean.
+//! What holds for the whole checkout: no file but the README's translations and the console bundle's Korean
+//! words holds Korean.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -6,7 +7,7 @@ use std::path::{Path, PathBuf};
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 
 /// Folders holding version control, build output, not files of the repository.
-const UNGUARDED_DIRS: [&str; 4] = [".git", "target", "dist", ".build"];
+const UNGUARDED_DIRS: [&str; 7] = [".git", "target", "dist", ".build", "node_modules", ".nuxt", ".output"];
 
 /// Hangul Jamo, Compatibility Jamo, Jamo Extended-A, Syllables and Jamo Extended-B, by code point.
 const HANGUL: [(u32, u32); 5] =
@@ -33,16 +34,21 @@ fn is_readme(path: &Path) -> bool {
   path.parent() == Some(Path::new(ROOT)) && name.starts_with("README") && name.ends_with(".md")
 }
 
+/// The console bundle's Korean words.
+fn is_korean_pack(path: &Path) -> bool {
+  path == Path::new(ROOT).join("client/i18n/ko.json")
+}
+
 fn is_hangul(c: char) -> bool {
   HANGUL.iter().any(|&(low, high)| (low..=high).contains(&(c as u32)))
 }
 
 #[test]
-fn no_hangul_in_any_file_of_the_checkout_but_the_readmes() {
+fn no_hangul_in_any_file_of_the_checkout_but_the_readmes_and_the_korean_words() {
   let mut files = Vec::new();
   walk(Path::new(ROOT), &mut files);
   let mut found = Vec::new();
-  for path in files.into_iter().filter(|path| !is_readme(path)) {
+  for path in files.into_iter().filter(|path| !is_readme(path) && !is_korean_pack(path)) {
     let Ok(text) = fs::read_to_string(&path) else { continue };
     for (number, line) in text.lines().enumerate() {
       if line.chars().any(is_hangul) {

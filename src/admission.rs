@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::http::Method;
+use axum::http::{HeaderMap, Method};
 use bmo_chain::{Chain, Designed, identity_key, opens_to_anyone, read_designed};
 
 use crate::attach;
@@ -17,6 +17,25 @@ use crate::paths::home;
 
 /// The namespace of the siren's objects and of its key.
 pub const NAMESPACE: &str = "cache-siren";
+
+/// What the console holds to be answered the console face.
+pub const CONSOLE: Need = Need {
+  relation: "editor",
+  object: "cache-siren/console:root",
+};
+
+/// The header a console says the signed-in login's role in, on every call it relays for a screen.
+const OWNER_ROLE: &str = "owner-role";
+
+/// Whether a console makes this call for a signed-in login, under its key or the siren's token alike.
+pub fn from_screen(headers: &HeaderMap) -> bool {
+  headers.contains_key(OWNER_ROLE)
+}
+
+/// Whether the screen calls this route. The screen only reads, so a call from it reaches these reads alone.
+pub fn screen_route(method: &Method, path: &str) -> bool {
+  (method == Method::GET || method == Method::HEAD) && matches!(path, "/events" | "/stats" | "/settings")
+}
 
 /// The relations the siren's design holds, compiled in.
 const RELATIONS: &str = include_str!("../relations.toml");

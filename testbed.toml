@@ -4,7 +4,11 @@ name = "bmo-cache-siren"
 
 # The Cargo package's tests are under tests/.
 [test]
-languages = ["cargo"]
+languages = ["cargo", "bun"]
+
+[projects]
+# The console bundle is a project of its own, its manifest and lockfile outside any package workspace.
+paths = ["client"]
 
 [check]
 quick = ["korean", "layout", "dependencies", "cargo-profile", "shared-versions", "personal-data"]
@@ -14,7 +18,7 @@ personal_data_allowed = ["dev@ahas.io"]
 korean_ledger = "korean-ledger.json"
 # The siren builds on no other repository's library but the base one of the account service's client: every other
 # crate it names comes from the registry.
-base_libraries = ["bmo-app-attach", "bmo-chain"]
+base_libraries = ["bmo-app-attach", "bmo-chain", "bmo-console-face", "bmo-ui"]
 
 # The repository whose root holds the shared versions the manifests and the lock hold to.
 [check.shared_versions]
@@ -69,6 +73,18 @@ id = "account-settings"
 phase = "before-flip"
 command = "bin/bmo-cache-siren account-settings --config \"$HOME/.local/share/bmo-cache-siren/data/config.json\" --data-root \"${BMO_DATA_DIR:-$HOME/.local/share/bmo/data}\""
 
+# The console bundle the daemon serves from the release: its locked packages laid and its folder built inside
+# the release.
+[[deploy.step]]
+id = "console-bundle"
+phase = "before-flip"
+command = '''
+set -eu
+cd client
+bun install --frozen-lockfile
+bun run bundle
+'''
+
 # This service's standing line in every agent's brain, declared once the service is up (the brain's
 # docs/boundary-api.md, 「Declarations and holders」); a machine with no brain passes.
 [[deploy.step]]
@@ -96,4 +112,4 @@ brain="$HOME/.local/share/bmo-brain/deploy/bin/bmo-brain"
 # The release a person's machine runs, packed as an artifact (bmo-testbed's docs/artifacts.md): the binary, the
 # pages it serves and the harness plugin's skill.
 [artifact]
-keep = ["web", "skills"]
+keep = ["web", "skills", "client/dist"]

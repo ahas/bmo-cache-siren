@@ -22,7 +22,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use tokio::sync::watch;
 
-use crate::admission::{Admission, Denial, need_of};
+use crate::admission::{Admission, Denial, from_screen, need_of, screen_route};
 use crate::clock::now_millis;
 use crate::config::persist_config;
 use crate::engine::{Engine, Filter, Refusal};
@@ -150,6 +150,9 @@ struct TokenQuery {
 /// A route is let in where the siren's own lines give it to everyone, or with the service's token or the key of a
 /// unit holding the relation it asks, as the bearer or as `access_token`.
 async fn authorize(State(app): Shared, request: Request, next: Next) -> Response {
+  if from_screen(request.headers()) && !screen_route(request.method(), request.uri().path()) {
+    return refused(StatusCode::FORBIDDEN, "forbidden", "No screen calls this route.");
+  }
   let need = need_of(request.method(), request.uri().path());
   if app.admission.is_open(need) {
     return next.run(request).await;

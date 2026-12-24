@@ -188,3 +188,15 @@ async fn nothing_is_let_through_where_the_account_service_does_not_answer() {
     "the token needs no account service"
   );
 }
+
+#[tokio::test]
+async fn a_call_made_for_a_screen_reaches_the_screens_reads_alone() {
+  let server = SirenServer::start(None).await;
+  let screen = |method: Method, path: &str| {
+    server.request(method, path).header("owner-role", "administrator").send()
+  };
+
+  assert_eq!(screen(Method::GET, "/stats").await.unwrap().status(), 200);
+  assert_eq!(screen(Method::GET, "/health").await.unwrap().status(), 403);
+  assert_eq!(screen(Method::POST, "/siren-tests").await.unwrap().status(), 403);
+}

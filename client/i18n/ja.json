@@ -1,0 +1,78 @@
+{
+  "cache-siren": {
+    "error": {
+      "load_failed": "サイレンを読み込めませんでした。",
+      "unreachable": "キャッシュサイレンが応答しません。"
+    },
+    "aria": {
+      "agent_filter": "エージェントフィルター",
+      "kind_filter": "種類フィルター",
+      "model_filter": "モデルフィルター",
+      "request_filter": "リクエストフィルター"
+    },
+    "label": {
+      "all_models": "すべてのモデル",
+      "cache_share": "キャッシュ再利用率",
+      "cache_tokens_of": "キャッシュ {tokens}",
+      "cause_deploy": "デプロイ",
+      "cause_launch": "起動ライン移動",
+      "cause_reload": "ドキュメント再読み込み",
+      "chat_session": "{title} {agent}",
+      "cold_requests": "再プリフィルのリクエスト",
+      "filter": "フィルター",
+      "filter_count": "フィルター {n}",
+      "kind_burst": "暴走",
+      "kind_cmd": "コマンド",
+      "kind_cold": "再プリフィル",
+      "kind_compact": "圧縮",
+      "kind_error": "エラー",
+      "kind_growth": "新規トークン急増",
+      "kind_notice": "通知",
+      "kind_quota": "上限",
+      "kind_refusal": "モデル切り替え",
+      "kind_request": "リクエスト",
+      "kind_start": "最初のリクエスト",
+      "kind_warm": "キャッシュ",
+      "last_request": "最後のリクエスト",
+      "minute_tokens": "新規トークン {tokens}",
+      "moving_sessions": "30分以内に活動したセッション",
+      "new_tokens": "直近1分の新規トークン",
+      "new_tokens_of": "新規 {tokens}",
+      "no_known_cause": "記録された原因なし",
+      "note_burst": "{seconds}秒間にリクエスト {count} 件",
+      "note_compact": "圧縮",
+      "note_effort_model": "モデル・強度の変更",
+      "note_image": "画像",
+      "note_model_switch": "モデル切り替え",
+      "note_prefix_changed": "プレフィックス変更",
+      "note_session_start": "セッションの最初のリクエスト",
+      "note_tool_search": "ツール検索",
+      "note_ttl_expired": "キャッシュ TTL 期限切れ",
+      "note_unknown": "不明",
+      "note_usage_unavailable": "使用量の提供なし",
+      "sirens": "鳴ったサイレン",
+      "unnamed": "その他",
+      "window_last": "集計開始と最後のリクエスト",
+      "window_since": "集計開始",
+      "count": "{n}件",
+      "all": "すべて",
+      "mode_registered": "登録モデル"
+    },
+    "message": {
+      "thresholds_armed": "直近10分、1分あたりの新規トークン · 新規トークン {threshold} から警報 · キャッシュ寿命 {minutes}分 · 警報オン",
+      "thresholds_quiet": "直近10分、1分あたりの新規トークン · 新規トークン {threshold} から警報 · キャッシュ寿命 {minutes}分 · 警報オフ"
+    },
+    "status": {
+      "end": "終わり",
+      "figures_loading": "数値を読み込み中…",
+      "more_loading": "さらに読み込み中…",
+      "no_matching": "条件に合うリクエストなし",
+      "no_requests": "リクエストなし",
+      "requests_loading": "最近のリクエストを読み込み中…"
+    },
+    "title": {
+      "recent_requests": "最近のリクエスト"
+    },
+    "screen": "キャッシュサイレン"
+  }
+}
