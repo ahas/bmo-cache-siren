@@ -123,6 +123,7 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 | `src` | `cache_siren` 库(含客户端和 MCP 服务器)以及 `bmo-cache-siren` 二进制文件 |
 | `tests` | 全部测试,以及路由测试所启动的进程内服务器 |
 | `skills` | `bmo-cache-siren` 技能,即 harness 插件的说明 |
+| `client` | 守护进程提供的控制台包：警报界面 |
 | `web` | 守护进程提供的实时页面和演示页面 |
 | `macos` | Swift 悬浮窗应用及其构建脚本 |
 | `deploy` | systemd 用户单元和 launchd 文件 |

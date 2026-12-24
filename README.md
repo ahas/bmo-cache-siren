@@ -140,6 +140,7 @@ saves only about 5% overall.
 | `src` | the `cache_siren` library, with its client and MCP server, and the `bmo-cache-siren` binary |
 | `tests` | every test, with the in-process server the route tests start |
 | `skills` | the `bmo-cache-siren` skill, the harness plugin's instructions |
+| `client` | the console bundle the daemon serves: the siren screen |
 | `web` | the live page and the demo page the daemon serves |
 | `macos` | the Swift overlay app and its build script |
 | `deploy` | the systemd user unit and the launchd files |

@@ -136,6 +136,7 @@ CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION=20    # a safety net
 | `src` | クライアントと MCP サーバーを含む `cache_siren` ライブラリと、`bmo-cache-siren` バイナリ |
 | `tests` | すべてのテストと、ルートのテストが起動するプロセス内サーバー |
 | `skills` | ハーネスプラグインの指示である `bmo-cache-siren` スキル |
+| `client` | デーモンが配信するコンソールバンドル: サイレン画面 |
 | `web` | デーモンが配信するライブページとデモページ |
 | `macos` | Swift のオーバーレイアプリとそのビルドスクリプト |
 | `deploy` | systemd のユーザーユニットと launchd のファイル |

@@ -76,7 +76,7 @@ flowchart TD
   `GET /console-manifest` and the files under `/console/`, built from `client/` into `client/dist` of its
   release, to its token or the key of a unit holding `editor` on `cache-siren/console:root`.
 - A call carrying `Owner-Role` is a screen's: it reaches `GET /events`, `/stats` and `/settings` alone, any
-  other is `403` `forbidden`.
+  other is `403` `forbidden`. It is answered only the fields the screen draws, and the events as a page alone.
 - Its attachment states the console section `siren`, which a person holds only once given it; the console asks
   it of whoever opens the screen.
 
