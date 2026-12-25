@@ -38,6 +38,13 @@ line = 'reqwest = { version = "0.13.5", features = ["blocking", "json", "query",
 [build]
 binaries = ["bmo-cache-siren"]
 
+# The console bundle: its locked packages laid and its folder built on the building machine, then copied into
+# the release the daemon serves it from.
+[[build.step]]
+id = "console-bundle"
+dir = "client"
+command = "bun install --frozen-lockfile && bun run bundle && release=\"$(git rev-parse --show-toplevel)/../deploy-releases/$(git rev-parse HEAD | cut -c1-12)/client\" && mkdir -p \"$release\" && rm -rf \"$release/dist\" && cp -r dist \"$release/\""
+
 # The daemon runs from its own deploy tree: a release holds the pages in web/ beside bin/bmo-cache-siren,
 # which finds them there. Its config file lives in the data root and is kept across releases; `PATCH
 # /settings` writes back into it. The unit is restarted by every deployment, so a release's pages and
@@ -72,18 +79,6 @@ fi
 id = "account-settings"
 phase = "before-flip"
 command = "bin/bmo-cache-siren account-settings --config \"$HOME/.local/share/bmo-cache-siren/data/config.json\" --data-root \"${BMO_DATA_DIR:-$HOME/.local/share/bmo/data}\""
-
-# The console bundle the daemon serves from the release: its locked packages laid and its folder built inside
-# the release.
-[[deploy.step]]
-id = "console-bundle"
-phase = "before-flip"
-command = '''
-set -eu
-cd client
-bun install --frozen-lockfile
-bun run bundle
-'''
 
 # This service's standing line in every agent's brain, declared once the service is up (the brain's
 # docs/boundary-api.md, 「Declarations and holders」); a machine with no brain passes.
