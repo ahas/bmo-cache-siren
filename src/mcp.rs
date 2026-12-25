@@ -4,7 +4,14 @@
 
 use std::sync::Arc;
 
-use bmo_app_mcp::{About, ClientFault, McpTool, Server};
+use bmo_app_mcp::ClientFault;
+use bmo_app_openapi::generated;
+use rmcp::model::{
+  CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, InitializeResult,
+  ListToolsResult, PaginatedRequestParams, ServerCapabilities, Tool,
+};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler};
 use schemars::generate::{Contract, SchemaGenerator};
 use schemars::{JsonSchema, Schema};
 use serde::de::DeserializeOwned;
@@ -181,59 +188,85 @@ pub fn tools() -> Vec<SirenTool> {
   ]
 }
 
-/// A tool as the server holds it: its call waits on its answer, so it runs where waiting holds up no other
-/// session's work.
-pub struct Listed(Arc<SirenTool>);
-
-impl McpTool for Listed {
-  type Client = SirenClient;
-
-  fn name(&self) -> &'static str {
-    self.0.name
-  }
-
-  fn description(&self) -> &'static str {
-    self.0.description
-  }
-
-  fn input(&self, generator: &mut SchemaGenerator) -> Schema {
-    self.0.input(generator)
-  }
-
-  fn output(&self, generator: &mut SchemaGenerator) -> Schema {
-    self.0.output(generator)
-  }
-
-  async fn call(&self, client: &SirenClient, arguments: Value) -> Result<Value, Value> {
-    let (tool, client) = (Arc::clone(&self.0), client.clone());
-
-    tokio::task::spawn_blocking(move || tool.call(&client, arguments).map_err(|failure| failure.content()))
-      .await
-      .unwrap_or_else(|why| Err(json!({ "error": why.to_string() })))
-  }
-}
-
 /// The server over the service the client reaches.
-pub fn server(client: SirenClient) -> Server<Listed> {
-  let tools = tools().into_iter().map(|tool| Listed(Arc::new(tool))).collect();
-
-  Server::new(about(), client, tools)
+pub struct SirenServer {
+  client: SirenClient,
+  tools: Arc<Vec<SirenTool>>,
 }
 
-fn about() -> About {
-  About {
-    name: "bmo-cache-siren",
-    version: crate::VERSION,
-    instructions: ENTRY,
-    input: || Contract::Deserialize,
-    output: || Contract::Deserialize,
-    missing: |name| format!("There is no tool {name}."),
+impl SirenServer {
+  pub fn new(client: SirenClient) -> SirenServer {
+    SirenServer {
+      client,
+      tools: Arc::new(tools()),
+    }
+  }
+
+  /// The tools as MCP lists them, each input and output a schema of its own with the definitions it uses inside.
+  pub fn listed(&self) -> Vec<Tool> {
+    self.tools.iter().map(listed).collect()
+  }
+}
+
+fn listed(tool: &SirenTool) -> Tool {
+  let input = generated(Contract::Deserialize, |generator| tool.input(generator));
+  let output = generated(Contract::Deserialize, |generator| tool.output(generator));
+  let mut listed = Tool::new(tool.name, tool.description, input);
+
+  listed.output_schema = Some(Arc::new(output));
+  listed
+}
+
+impl ServerHandler for SirenServer {
+  fn get_info(&self) -> InitializeResult {
+    let mut info = InitializeResult::new(ServerCapabilities::builder().enable_tools().build());
+    let mut server = Implementation::default();
+    server.name = "bmo-cache-siren".to_owned();
+    server.version = crate::VERSION.to_owned();
+    info.server_info = server;
+    info.instructions = Some(ENTRY.to_owned());
+    info
+  }
+
+  async fn list_tools(
+    &self,
+    _: Option<PaginatedRequestParams>,
+    _: RequestContext<RoleServer>,
+  ) -> Result<ListToolsResult, ErrorData> {
+    Ok(ListToolsResult::with_all_items(self.listed()))
+  }
+
+  async fn call_tool(
+    &self,
+    request: CallToolRequestParams,
+    _: RequestContext<RoleServer>,
+  ) -> Result<CallToolResponse, ErrorData> {
+    if !self.tools.iter().any(|tool| tool.name == request.name) {
+      return Err(ErrorData::invalid_params(format!("There is no tool {}.", request.name), None));
+    }
+    let arguments = Value::Object(request.arguments.unwrap_or_default());
+    let (client, tools, name) = (self.client.clone(), Arc::clone(&self.tools), request.name.to_string());
+    // The client waits on its answer, so the call runs where waiting holds up no other session's work.
+    let answered = tokio::task::spawn_blocking(move || {
+      let tool = tools.iter().find(|tool| tool.name == name).expect("the tool was found above");
+      tool.call(&client, arguments)
+    })
+    .await
+    .map_err(|why| ErrorData::internal_error(why.to_string(), None))?;
+    let result = match answered {
+      Ok(answer) => CallToolResult::structured(answer),
+      Err(failure) => CallToolResult::error(vec![ContentBlock::text(failure.content().to_string())]),
+    };
+    Ok(CallToolResponse::Complete(result))
   }
 }
 
 /// Serve the tools on standard input and output until the harness closes them.
 pub async fn serve(client: SirenClient) -> Result<(), String> {
   use rmcp::ServiceExt;
-  let running = server(client).serve(rmcp::transport::stdio()).await.map_err(|why| why.to_string())?;
+  let running = SirenServer::new(client)
+    .serve(rmcp::transport::stdio())
+    .await
+    .map_err(|why| why.to_string())?;
   running.waiting().await.map(|_| ()).map_err(|why| why.to_string())
 }
