@@ -25,6 +25,9 @@ async-trait = "0.1.92"
 axum = { version = "0.8.9", features = ["macros", "multipart", "ws"] }
 # The client the service states its attachment through.
 bmo-app-attach = { path = "../../base/app-sdk/crates/attach" }
+# The harness plugin's server over the tool list, and the API document's pieces.
+bmo-app-mcp = { path = "../../base/app-sdk/crates/mcp" }
+bmo-app-openapi = { path = "../../base/app-sdk/crates/openapi" }
 # The console face: the manifest, the bundle's files and their guard, by bmo-ui's console plugin contract.
 bmo-console-face = { path = "../../base/chat/console-face" }
 # The account service's client: the relations this siren declares and the keys of the units that call it.

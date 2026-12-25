@@ -53,7 +53,8 @@ service, which it declares its relations to and asks whom a key belongs to.
 - **A document is optional.** Where one is written, it states concise structural facts and goals only, as
   "feature A works through B"; an existing one that says far more may be cut down to that.
 - The daemon is built only from registry crates: no crate from a path, from git or of another `bmo-*`
-  repository but `bmo-chain`, `bmo-app-attach` and `bmo-console-face`. `Cargo.toml` lists them.
+  repository but `bmo-chain`, `bmo-app-attach`, `bmo-app-mcp`, `bmo-app-openapi` and `bmo-console-face`.
+  `Cargo.toml` lists them.
 - No Korean in any file of the checkout: code, comments, strings, tests, scripts, pages, deploy files,
   documents and root files alike; a test walks the whole checkout and enforces it. The README's
   translations at the root (`README.ko.md` and its siblings) and the console bundle's Korean words

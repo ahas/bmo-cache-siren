@@ -3,11 +3,13 @@
 //! the harness plugin's tools from the table the MCP server lists. The repository keeps it as
 //! `docs/openapi.json`, and a test holds the kept document to this one.
 
+use bmo_app_openapi::{generator as schema_generator, optional_query};
 use schemars::JsonSchema;
+use schemars::generate::Contract;
 use schemars::generate::SchemaGenerator;
 use serde_json::{Map, Value, json};
 
-use crate::mcp::{ENTRY, MCP, PLUGIN, generator, tools};
+use crate::mcp::{ENTRY, MCP, PLUGIN, tools};
 use crate::wire::{
   EVENT_KINDS, Event, EventPage, EventQuery, Health, NewUsage, Settings, SettingsPatch, SirenTest, Stats,
   StatsQuery, WireError,
@@ -85,26 +87,8 @@ fn json_of<T: JsonSchema>(generator: &mut SchemaGenerator) -> Value {
   json!({ "application/json": { "schema": generator.subschema_for::<T>() } })
 }
 
-/// The query parameters of a query type, each property one parameter.
-fn query<Query: JsonSchema>(generator: &mut SchemaGenerator) -> Vec<Value> {
-  let schema = Query::json_schema(generator).to_value();
-  let Some(properties) = schema["properties"].as_object() else {
-    return Vec::new();
-  };
-  properties
-    .iter()
-    .map(|(name, property)| {
-      let mut parameter = json!({ "name": name, "in": "query", "required": false, "schema": property });
-      if let Some(description) = property.get("description") {
-        parameter["description"] = description.clone();
-      }
-      parameter
-    })
-    .collect()
-}
-
 fn routes(generator: &mut SchemaGenerator) -> Vec<Route> {
-  let mut event_parameters = query::<EventQuery>(generator);
+  let mut event_parameters = optional_query::<EventQuery>(generator);
   event_parameters.push(json!({
     "name": "access_token", "in": "query", "required": false, "schema": { "type": "string" },
     "description": "The token, for a reader that cannot set a header (RFC 6750, section 2.3).",
@@ -160,7 +144,7 @@ fn routes(generator: &mut SchemaGenerator) -> Vec<Route> {
       id: "listStats",
       tag: "stats",
       summary: "Cache hits and new tokens by session since a time.",
-      parameters: query::<StatsQuery>(generator),
+      parameters: optional_query::<StatsQuery>(generator),
       body: None,
       answer: (200, json_of::<Stats>(generator)),
       codes: vec!["bad-request"],
@@ -203,7 +187,7 @@ fn routes(generator: &mut SchemaGenerator) -> Vec<Route> {
 
 /// The OpenAPI document.
 fn openapi() -> Value {
-  let mut generator = generator(SCHEMAS);
+  let mut generator = schema_generator(SCHEMAS, Contract::Deserialize);
   let mut paths = Map::new();
   for route in routes(&mut generator) {
     let (path, method) = (route.path, route.method);
