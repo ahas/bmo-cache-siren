@@ -11,7 +11,7 @@ languages = ["cargo", "bun"]
 paths = ["client"]
 
 [check]
-quick = ["korean", "layout", "dependencies", "cargo-profile", "shared-versions", "personal-data", "rules"]
+quick = ["korean", "layout", "dependencies", "cargo-profile", "shared-versions", "personal-data", "rules", "tailored"]
 # The one address PERSONAL-DATA.md allows.
 personal_data_allowed = ["dev@ahas.io"]
 # No code file of the checkout holds Korean, so the ledger allows none anywhere.
